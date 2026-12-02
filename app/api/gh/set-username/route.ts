@@ -50,8 +50,7 @@ export async function POST(req: NextRequest) {
         values (${userId}, ${username}, ${body?.displayName || username}, ${body?.avatarHue ?? 35})
         on conflict (user_id) do update
         set username = ${username},
-            display_name = coalesce(nullif(${body?.displayName || ""}, ''), gh_profiles.display_name),
-            updated_at = now()
+            display_name = coalesce(nullif(${body?.displayName || ""}, ''), gh_profiles.display_name)
       `;
     } catch (dbErr) {
       console.warn("[api/gh/set-username] DB profile sync warning:", (dbErr as Error).message);
