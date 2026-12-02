@@ -7,6 +7,7 @@ import {
   validateUsername,
   validateDisplayName,
   validateAvatarHue,
+  isValidISODate,
 } from "@/lib/gh/rules";
 import type { GhProfile } from "@/lib/gh/types";
 import { isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
@@ -14,6 +15,12 @@ import { isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
 export const dynamic = "force-dynamic";
 
 function mapProfileRow(row: any): GhProfile {
+  const examDateValue = row.exam_date;
+  const examDate = examDateValue
+    ? examDateValue instanceof Date && Number.isFinite(examDateValue.getTime())
+      ? examDateValue.toISOString().slice(0, 10)
+      : String(examDateValue).slice(0, 10)
+    : null;
   return {
     userId: row.user_id,
     username: row.username,
@@ -21,7 +28,7 @@ function mapProfileRow(row: any): GhProfile {
     avatarHue: Number(row.avatar_hue),
     avatarUrl: row.avatar_url ?? null,
     examKey: row.exam_key,
-    examDate: row.exam_date ? String(row.exam_date).slice(0, 10) : null,
+    examDate: isValidISODate(examDate) ? examDate : null,
     dailyGoalH: Number(row.daily_goal_h),
     qTarget: Number(row.q_target),
     statsHidden: Boolean(row.stats_hidden),
@@ -250,7 +257,7 @@ export async function PATCH(req: NextRequest) {
   if (body.examDate !== undefined) {
     if (body.examDate === null) {
       examDate = null;
-    } else if (typeof body.examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.examDate)) {
+    } else if (isValidISODate(body.examDate)) {
       examDate = body.examDate;
     } else {
       return errorResponse("Invalid exam date (expected YYYY-MM-DD or null).", 400);

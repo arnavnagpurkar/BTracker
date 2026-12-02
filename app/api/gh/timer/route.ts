@@ -104,15 +104,6 @@ export async function GET() {
       }
       todaySeconds = daySecondsMap.get(currentDay) || 0;
 
-      if (running !== null) {
-        const liveElapsed = running.elapsedSeconds;
-        const liveFocus =
-          running.mode === "pomo" && running.pomo
-            ? focSecs(liveElapsed, running.pomo)
-            : liveElapsed;
-        todaySeconds += liveFocus;
-      }
-
       const noticeRows = await sql`
         select id, kind, body, created_at
         from gh_notices
@@ -164,14 +155,6 @@ export async function GET() {
     }
   }
   todaySeconds = daySecondsMap.get(currentDay) || 0;
-  if (running !== null) {
-    const liveElapsed = running.elapsedSeconds;
-    const liveFocus =
-      running.mode === "pomo" && running.pomo
-        ? focSecs(liveElapsed, running.pomo)
-        : liveElapsed;
-    todaySeconds += liveFocus;
-  }
 
   return jsonResponse({
     running,

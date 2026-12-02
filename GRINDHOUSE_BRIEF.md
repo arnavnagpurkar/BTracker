@@ -114,8 +114,8 @@ btracker/
 
 **Groups and chat**
 - Groups are optional and private. Maximum 25 members. A person is in at most one group and must leave before joining another.
-- Joining: with an invite code (format `GH-` plus four characters, for example `GH-7K2Q`), or by accepting an invitation. Only the group admin (the creator) can invite, by username. Nobody can send a join request to an admin. An invitation cannot be sent to someone already in a group and expires after 7 days.
-- The admin can invite, remove members, change the invite code, rename the group and delete it.
+- Joining: with a group code (format `GH-` plus four characters, for example `GH-7K2Q`). There are no username invitations or invite requests.
+- The admin can share or regenerate the group code, remove members, rename the group and delete it.
 - Chat: text and nudges. It opens in a panel docked on the right that pushes the main content over and stays open while the user navigates. Starting the timer closes it, and while the timer runs it cannot be opened: show 'Chat can't open while you're studying. Stop the timer first.' The server enforces this too.
 
 **Personal stats (private)**
@@ -198,11 +198,6 @@ create table if not exists gh_groups (id bigserial primary key,
   admin_id text not null, created_at timestamptz not null default now());
 create table if not exists gh_group_members (user_id text primary key,
   group_id bigint not null references gh_groups(id) on delete cascade, joined_at timestamptz not null default now());
-create table if not exists gh_invites (id bigserial primary key,
-  group_id bigint not null references gh_groups(id) on delete cascade, from_user text not null, to_user text not null,
-  status text not null default 'pending' check (status in ('pending','accepted','declined','expired','cancelled')),
-  created_at timestamptz not null default now(), expires_at timestamptz not null default now() + interval '7 days');
-create unique index if not exists gh_invites_one_pending on gh_invites (group_id, to_user) where status = 'pending';
 create table if not exists gh_messages (id bigserial primary key,
   group_id bigint not null references gh_groups(id) on delete cascade, user_id text not null,
   body text not null check (char_length(body) between 1 and 500), created_at timestamptz not null default now());
@@ -249,10 +244,8 @@ Every route requires sign-in (401 otherwise), validates and bounds all input, re
 | `PATCH /api/gh/groups/mine` | `{name?, regenerateCode?}` | `{group}` | 403 not_admin |
 | `DELETE /api/gh/groups/mine` | none | `{ok}` | 403 not_admin |
 | `POST /api/gh/groups/mine/remove` | `{username}` | `{ok}` | 403, 404 |
-| `POST /api/gh/groups/invites` | `{username}` | 201 `{invite}` | 403, 404 no_user, 409 already_in_group or already_invited |
-| `DELETE /api/gh/groups/invites/[id]` | none | `{ok}` | 403, 404 |
-| `GET /api/gh/invites` | none | `{invites:[{id, groupName, fromUsername, expiresAt}]}` | none |
-| `POST /api/gh/invites/[id]` | `{action}` accept or decline | `{group}` or `{ok}` | 404, 409 already_in_group, group_full or expired |
+| `GET /api/gh/questions` | none | `{n, studyDay}` | none |
+| `POST /api/gh/questions` | `{n}` or `{delta}` | `{n, studyDay}` | 400 invalid_count |
 | `GET /api/gh/chat` | `?after=id` | `{messages:[{id, username, displayName, avatarHue, body, createdAt}]}` | 403 not_in_group, 409 studying |
 | `POST /api/gh/chat` | `{body}` | 201 `{message}` | 400, 409 studying, 429 |
 | `POST /api/gh/nudge` | `{username}` | `{ok}` | 409 target_not_idle, 429 |
@@ -278,7 +271,7 @@ The prototype shows every screen; this list is the checklist.
 - **Guide:** an animated accordion that teaches every feature in plain words (how to start a session, Pomodoro, the 5-hour rule, leaderboard, groups and chat, stats, targets, switching devices, privacy, tips, troubleshooting). Keep it accurate when behaviour changes.
 - **Target and goals dialog:** exam choice and editable date, daily hour goal, daily question target.
 - **Account manager:** Clerk's profile, security and devices (use Clerk's own components), plus an Appearance tab (dark or light) and the avatar picker.
-- **Chat panel:** members with live status, messages, a message box, and for admins: invite code with copy, invite by username, rename, regenerate code, remove member, delete group. For non-members it shows the join and create options. Opening it while the timer runs is blocked with the message from section 5.
+- **Chat panel:** members with live status, messages, a message box, and for admins: shareable invite code, rename, regenerate code, remove member, delete group. For non-members it shows the join-by-code and create options. Opening it while the timer runs is blocked with the message from section 5.
 - **Notices:** a banner for any unseen notice, for example a removed 5-hour session, dismissed through the notices API.
 - **Import old progress:** a one-time action in settings that reads the user's saved old-tracker code from `states` (read only), counts solved questions with the same logic the old tracker uses, and stores only the total in `gh_imports`. Nothing in the old data is changed. If the owner wants a deeper import, they will say so.
 - **Main site additions:** in `app/page.tsx` (the iframe parent) show a one-time popup inviting the user to Grindhouse (remember it through `/api/gh/popup`), and add a permanent Grindhouse button in the top bar using the existing slot-position technique.

@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 
 const {
   validateGroupName,
-  isInviteExpired,
   generateInviteCode,
   isValidInviteCode,
   MAX_GROUP_MEMBERS,
-  INVITE_EXPIRY_DAYS,
 } = await import("../lib/gh/rules.ts");
 
 test("validateGroupName: accepts 2 to 30 character names", () => {
@@ -30,18 +28,6 @@ test("validateGroupName: rejects invalid lengths and non-strings", () => {
 
 test("group constants and constraints", () => {
   assert.equal(MAX_GROUP_MEMBERS, 25);
-  assert.equal(INVITE_EXPIRY_DAYS, 7);
-});
-
-test("isInviteExpired: correctly identifies expired vs valid invitations", () => {
-  const past = new Date(Date.now() - 1000); // 1 second ago
-  assert.equal(isInviteExpired(past), true);
-
-  const future = new Date(Date.now() + 7 * 86400 * 1000); // 7 days ahead
-  assert.equal(isInviteExpired(future), false);
-
-  const justNow = new Date(Date.now() + 5000); // 5 seconds ahead
-  assert.equal(isInviteExpired(justNow), false);
 });
 
 test("invariant: one group per user", () => {

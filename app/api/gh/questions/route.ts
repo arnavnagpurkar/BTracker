@@ -14,6 +14,10 @@ export async function GET() {
 
   const studyDay = getStudyDay();
 
+  if (!isDbConfigured() && process.env.NODE_ENV === "production") {
+    return errorResponse("Questions are unavailable because the profile database is not configured.", 503);
+  }
+
   if (isDbConfigured()) {
     try {
       await ensureSchema();
@@ -27,7 +31,8 @@ export async function GET() {
       }
       return jsonResponse({ n: 0, studyDay });
     } catch (err) {
-      console.warn("[api/gh/questions] GET warning:", (err as Error).message);
+      console.warn("[api/gh/questions] GET database failure:", (err as Error).message);
+      return errorResponse("Could not load question count. Please try again.", 503);
     }
   }
 
@@ -44,33 +49,57 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const studyDay = getStudyDay();
 
-  let targetN = 0;
-  if (typeof body?.n === "number" && body.n >= 0) {
-    targetN = Math.floor(body.n);
-  } else if (typeof body?.delta === "number") {
-    targetN = Math.max(0, Math.floor(body.current || 0) + Math.floor(body.delta));
-  } else {
-    return errorResponse("Invalid question payload. Provide 'n' or 'delta'.", 400);
+  const hasCount =
+    typeof body?.n === "number" &&
+    Number.isSafeInteger(body.n) &&
+    body.n >= 0 &&
+    body.n <= 9999;
+  const hasDelta =
+    typeof body?.delta === "number" &&
+    Number.isSafeInteger(body.delta) &&
+    Math.abs(body.delta) <= 9999;
+  if (!hasCount && !hasDelta) {
+    return errorResponse("Invalid question payload. Provide a count or delta between 0 and 9999.", 400);
+  }
+
+  if (!isDbConfigured() && process.env.NODE_ENV === "production") {
+    return errorResponse("Questions are unavailable because the profile database is not configured.", 503);
   }
 
   if (isDbConfigured()) {
     try {
       await ensureSchema();
       const sql = db();
-      const rows = await sql`
-        insert into gh_questions (user_id, study_day, n)
-        values (${userId}, ${studyDay}, ${targetN})
-        on conflict (user_id, study_day)
-        do update set n = ${targetN}, updated_at = now()
-        returning n
-      `;
-      return jsonResponse({ n: Number(rows[0]?.n ?? targetN), studyDay });
+      const rows = hasCount
+        ? await sql`
+            insert into gh_questions (user_id, study_day, n)
+            values (${userId}, ${studyDay}, ${body.n})
+            on conflict (user_id, study_day)
+            do update set n = excluded.n
+            returning n
+          `
+        : await sql`
+            insert into gh_questions (user_id, study_day, n)
+            values (${userId}, ${studyDay}, least(9999, greatest(0, ${body.delta})))
+            on conflict (user_id, study_day)
+            do update set n = least(9999, greatest(0, gh_questions.n + ${body.delta}))
+            returning n
+          `;
+      if (!rows.length) {
+        return errorResponse("Could not save question count. Please try again.", 503);
+      }
+      return jsonResponse({ n: Number(rows[0].n), studyDay });
     } catch (err) {
-      console.warn("[api/gh/questions] POST warning:", (err as Error).message);
+      console.warn("[api/gh/questions] POST database failure:", (err as Error).message);
+      return errorResponse("Could not save question count. Please try again.", 503);
     }
   }
 
   const store = getDevStore();
+  const currentN = store.questions.get(`${userId}:${studyDay}`) ?? 0;
+  const targetN = hasCount
+    ? body.n
+    : Math.min(9999, Math.max(0, currentN + body.delta));
   store.questions.set(`${userId}:${studyDay}`, targetN);
   return jsonResponse({ n: targetN, studyDay });
 }

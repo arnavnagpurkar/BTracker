@@ -9,6 +9,8 @@ const {
   validateAvatarHue,
   getStudyDay,
   getPeriodRange,
+  getDaysUntilDate,
+  isValidISODate,
   normalizePomoConfig,
   phases,
   pst,
@@ -122,6 +124,16 @@ test("getPeriodRange: returns correct ranges for day, week, month", () => {
   const monWeek = getPeriodRange("w", refMon);
   assert.equal(monWeek.start, "2026-11-23");
   assert.equal(monWeek.end, "2026-11-23");
+});
+
+test("exam date helpers reject invalid dates and return a non-negative countdown", () => {
+  const now = new Date(2026, 11, 3, 23, 59);
+  assert.equal(isValidISODate("2027-01-21"), true);
+  assert.equal(isValidISODate("2027-02-29"), false);
+  assert.equal(getDaysUntilDate("2026-12-04", now), 1);
+  assert.equal(getDaysUntilDate("2026-12-03", now), 0);
+  assert.equal(getDaysUntilDate("not-a-date", now), null);
+  assert.equal(getDaysUntilDate("", now), null);
 });
 
 test("normalizePomoConfig: applies default and enforces bounds", () => {

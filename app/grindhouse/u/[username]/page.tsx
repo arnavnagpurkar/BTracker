@@ -17,7 +17,6 @@ export default function UserProfilePage() {
   const [profileData, setProfileData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewerGroup, setViewerGroup] = useState<any>(null);
   const [previewAsOther, setPreviewAsOther] = useState(false);
   const [togglingPrivacy, setTogglingPrivacy] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
@@ -32,10 +31,7 @@ export default function UserProfilePage() {
     setLoading(true);
     try {
       const qs = previewAsOther ? "?preview=public" : "";
-      const [userRes, groupRes] = await Promise.all([
-        fetch(`/api/gh/users/${encodeURIComponent(username)}${qs}`),
-        fetch("/api/gh/groups/mine"),
-      ]);
+      const userRes = await fetch(`/api/gh/users/${encodeURIComponent(username)}${qs}`);
 
       if (userRes.ok) {
         const uData = await userRes.json();
@@ -43,11 +39,6 @@ export default function UserProfilePage() {
         setError(null);
       } else {
         setError("User not found.");
-      }
-
-      if (groupRes.ok) {
-        const gData = await groupRes.json();
-        setViewerGroup(gData.group);
       }
     } catch {
       setError("Error loading profile.");
@@ -59,24 +50,6 @@ export default function UserProfilePage() {
   useEffect(() => {
     fetchProfileAndGroup();
   }, [fetchProfileAndGroup]);
-
-  const handleInviteToGroup = async () => {
-    try {
-      const res = await fetch("/api/gh/groups/invites", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username }),
-      });
-      if (res.ok) {
-        showToast(`Invite sent to @${username}. It expires in 7 days.`);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.error || "Could not send invite");
-      }
-    } catch {
-      showToast("Network error sending invite");
-    }
-  };
 
   const handleTogglePrivacy = async () => {
     if (!profileData || togglingPrivacy) return;
@@ -133,11 +106,6 @@ export default function UserProfilePage() {
       </div>
     );
   }
-
-  const canInvite =
-    viewerGroup?.isAdmin &&
-    !profileData.inMyGroup &&
-    !profileData.isMe;
 
   const statsVisible = profileData.statsVisible !== false;
   const kpis = statsVisible
@@ -235,11 +203,6 @@ export default function UserProfilePage() {
 
         <span className="sp" />
 
-        {canInvite && (
-          <button className="pbtn" onClick={handleInviteToGroup}>
-            Invite to my group
-          </button>
-        )}
       </div>
 
       {!statsVisible ? (

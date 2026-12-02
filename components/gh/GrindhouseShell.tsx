@@ -6,22 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useUser, useClerk, UserButton } from "@clerk/nextjs";
 import { dark } from "@clerk/ui/themes";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
-import { getStudyDay } from "@/lib/gh/rules";
+import { EXAM_OPTIONS, getDaysUntilDate, getStudyDay } from "@/lib/gh/rules";
 import type { GhProfile, GhNotice } from "@/lib/gh/types";
 
 interface ShellProps {
   children: React.ReactNode;
 }
-
-const EXAMS = [
-  { key: "jee-main-2027-jan", label: "JEE Main 2027 (January)", date: "2027-01-21" },
-  { key: "jee-main-2027-apr", label: "JEE Main 2027 (April)", date: "2027-04-01" },
-  { key: "jee-adv-2027", label: "JEE Advanced 2027", date: "2027-05-17" },
-  { key: "jee-main-2028-jan", label: "JEE Main 2028 (January)", date: "2028-01-21" },
-  { key: "jee-main-2028-apr", label: "JEE Main 2028 (April)", date: "2028-04-01" },
-  { key: "jee-adv-2028", label: "JEE Advanced 2028", date: "2028-05-14" },
-  { key: "custom", label: "Custom date", date: "2027-01-21" },
-];
 
 const QUOTES = [
   { text: "Showing up tired still counts. Do it again tomorrow.", by: "" },
@@ -73,7 +63,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
   } = useGrindhouse();
   const [messages, setMessages] = useState<any[]>([]);
   const [messageInput, setMessageInput] = useState("");
-  const [inviteInput, setInviteInput] = useState("");
   const [joinCodeInput, setJoinCodeInput] = useState("");
   const [createGroupNameInput, setCreateGroupNameInput] = useState("");
   const [showCreateGroup, setShowCreateGroup] = useState(false);
@@ -84,9 +73,9 @@ export default function GrindhouseShell({ children }: ShellProps) {
   const quote = QUOTES[Math.abs(dayNumber) % QUOTES.length];
 
   // Days to exam calculation
-  const targetDateObj = new Date(examDate + "T00:00:00");
-  const daysToExam = Math.max(0, Math.ceil((targetDateObj.getTime() - Date.now()) / 864e5));
-  const daysColor = daysToExam > 100 ? "#22c55e" : daysToExam > 30 ? "#f59e0b" : "#ef4444";
+  const daysToExam = getDaysUntilDate(examDate);
+  const daysColor =
+    daysToExam === null ? "var(--muted)" : daysToExam > 100 ? "#22c55e" : daysToExam > 30 ? "#f59e0b" : "#ef4444";
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -115,8 +104,10 @@ export default function GrindhouseShell({ children }: ShellProps) {
   // Sync goal form fields whenever context profile updates
   useEffect(() => {
     if (profile) {
-      setExamKey(profile.examKey || "jee-main-2027-jan");
-      setExamDate(profile.examDate || "2027-01-21");
+      const selectedExamKey = profile.examKey || EXAM_OPTIONS[0].key;
+      setExamKey(selectedExamKey);
+      const selectedExam = EXAM_OPTIONS.find((exam) => exam.key === selectedExamKey);
+      setExamDate(profile.examDate || selectedExam?.date || "");
       setDailyGoalH(profile.dailyGoalH || 8);
       setQTarget(profile.qTarget || 50);
     }
@@ -181,18 +172,23 @@ export default function GrindhouseShell({ children }: ShellProps) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           examKey,
-          examDate,
+          examDate: examDate || null,
           dailyGoalH,
           qTarget,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setProfile(data.profile);
-        setTargetDialogOpen(false);
-        showToast("Target and goals saved");
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Could not save target and goals");
+        return;
       }
-    } catch {}
+      const data = await res.json();
+      setProfile(data.profile);
+      setTargetDialogOpen(false);
+      showToast("Target and goals saved");
+    } catch {
+      showToast("Network error saving target and goals");
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -212,26 +208,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
       } else {
         const err = await res.json().catch(() => ({}));
         showToast(err.error || "Could not send message");
-      }
-    } catch {}
-  };
-
-  const handleInviteUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteInput.trim()) return;
-    const target = inviteInput.trim().toLowerCase();
-    setInviteInput("");
-    try {
-      const res = await fetch("/api/gh/groups/invites", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: target }),
-      });
-      if (res.ok) {
-        showToast(`Invite sent to @${target}`);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        showToast(err.error || "Could not invite user");
       }
     } catch {}
   };
@@ -632,19 +608,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
                 </button>
               </div>
 
-              {group.isAdmin && (
-                <form className="send" onSubmit={handleInviteUser} style={{ marginTop: 8 }}>
-                  <input
-                    type="text"
-                    placeholder="Invite @username"
-                    value={inviteInput}
-                    onChange={(e) => setInviteInput(e.target.value)}
-                  />
-                  <button type="submit" className="pbtn">
-                    Invite
-                  </button>
-                </form>
-              )}
             </div>
           </div>
         ) : (
@@ -722,9 +685,11 @@ export default function GrindhouseShell({ children }: ShellProps) {
             onClick={() => setTargetDialogOpen(true)}
             aria-label="Exam countdown"
           >
-            <b style={{ color: daysColor }}>{daysToExam} days</b>
+            <b style={{ color: daysColor }}>
+              {daysToExam === null ? "Set date" : `${daysToExam} days`}
+            </b>
             <span>
-              {EXAMS.find((e) => e.key === examKey)?.label || "Target Exam"}
+              {EXAM_OPTIONS.find((e) => e.key === examKey)?.label || "Target Exam"}
             </span>
           </button>
         </div>
@@ -758,11 +723,11 @@ export default function GrindhouseShell({ children }: ShellProps) {
             onChange={(e) => {
               const k = e.target.value;
               setExamKey(k);
-              const found = EXAMS.find((x) => x.key === k);
+              const found = EXAM_OPTIONS.find((x) => x.key === k);
               if (found) setExamDate(found.date);
             }}
           >
-            {EXAMS.map((ex) => (
+            {EXAM_OPTIONS.map((ex) => (
               <option key={ex.key} value={ex.key}>
                 {ex.label}
               </option>

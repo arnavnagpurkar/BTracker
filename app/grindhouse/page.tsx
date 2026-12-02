@@ -50,6 +50,9 @@ export default function FocusPage() {
   const [questions, setQuestions] = useState(0);
   const [questionsInput, setQuestionsInput] = useState("0");
   const [qTarget, setQTarget] = useState(profile?.qTarget ?? 50);
+  const questionSaveQueue = useRef<Promise<void>>(Promise.resolve());
+  const questionSaveSequence = useRef(0);
+  const questionSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [weekDays, setWeekDays] = useState<Array<{ day: string; date: string; hours: number }>>([
     { day: "Mon", date: "", hours: 0 },
     { day: "Tue", date: "", hours: 0 },
@@ -151,29 +154,64 @@ export default function FocusPage() {
     } catch {}
   };
 
-  const fetchQuestions = async () => {
+  const fetchQuestions = async (showError = true) => {
+    const requestSequence = questionSaveSequence.current;
     try {
       const res = await fetch("/api/gh/questions");
-      if (res.ok) {
+      if (!res.ok) {
+        if (showError && requestSequence === questionSaveSequence.current) {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.error || "Could not load question count.");
+        }
+        return;
+      }
+      if (requestSequence === questionSaveSequence.current) {
         const data = await res.json();
         const val = typeof data.n === "number" ? data.n : 0;
         setQuestions(val);
         setQuestionsInput(String(val));
       }
-    } catch {}
+    } catch {
+      if (showError && requestSequence === questionSaveSequence.current) {
+        showToast("Network error loading question count.");
+      }
+    }
   };
 
-  const handleUpdateQuestions = async (newCount: number) => {
-    const val = Math.max(0, newCount);
+  const persistQuestionCount = (count: number, syncInput = true, delta?: number) => {
+    const sequence = ++questionSaveSequence.current;
+    const write = questionSaveQueue.current
+      .then(async () => {
+        const res = await fetch("/api/gh/questions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(delta === undefined ? { n: count } : { delta }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || "Could not save question count.");
+        }
+        if (sequence === questionSaveSequence.current && typeof data.n === "number") {
+          setQuestions(data.n);
+          if (syncInput) setQuestionsInput(String(data.n));
+        }
+      })
+      .catch(async (err: unknown) => {
+        if (sequence === questionSaveSequence.current) {
+          showToast(err instanceof Error ? err.message : "Could not save question count.");
+          await fetchQuestions(false);
+        }
+      });
+    questionSaveQueue.current = write;
+    return write;
+  };
+
+  const handleUpdateQuestions = async (newCount: number, delta?: number) => {
+    const val = Math.min(9999, Math.max(0, Math.floor(newCount)));
     setQuestions(val);
     setQuestionsInput(String(val));
-    try {
-      await fetch("/api/gh/questions", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ n: val }),
-      });
-    } catch {}
+    if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
+    await persistQuestionCount(val, true, delta);
   };
 
   useEffect(() => {
@@ -193,6 +231,7 @@ export default function FocusPage() {
     return () => {
       window.removeEventListener("focus", fetchStatus);
       document.removeEventListener("visibilitychange", onVisibility);
+      if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
     };
   }, []);
 
@@ -246,6 +285,11 @@ export default function FocusPage() {
         setIsRunning(true);
         setIsStudying(true);
         setActiveSession(data.running);
+        setTimerData((previous) =>
+          previous
+            ? { ...previous, running: data.running, serverNow: new Date().toISOString() }
+            : { running: data.running, todaySeconds, serverNow: new Date().toISOString() }
+        );
         setElapsed(0);
         lastPhaseRef.current = "";
         showToast(`Started studying ${SUBJECTS[subject].name}`);
@@ -473,7 +517,7 @@ export default function FocusPage() {
             <div className="qb">
               <button
                 aria-label="Fewer questions"
-                onClick={() => handleUpdateQuestions(questions - 1)}
+                onClick={() => handleUpdateQuestions(questions - 1, -1)}
               >
                 −
               </button>
@@ -487,15 +531,20 @@ export default function FocusPage() {
                 onChange={(e) => {
                   const raw = e.target.value;
                   setQuestionsInput(raw);
-                  const num = parseInt(raw, 10);
-                  if (!isNaN(num) && num >= 0) {
+                  if (/^\d+$/.test(raw)) {
+                    const num = Number(raw);
+                    if (!Number.isSafeInteger(num) || num > 9999) return;
                     setQuestions(num);
+                    if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
+                    questionSaveTimer.current = setTimeout(() => {
+                      void persistQuestionCount(num, false);
+                    }, 400);
                   }
                 }}
                 onBlur={() => {
-                  const num = Math.max(0, parseInt(questionsInput, 10) || 0);
+                  const num = Math.min(9999, Math.max(0, Number(questionsInput) || 0));
                   setQuestionsInput(String(num));
-                  handleUpdateQuestions(num);
+                  void handleUpdateQuestions(num);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -506,7 +555,7 @@ export default function FocusPage() {
               <span className="sub">/ {qTarget}</span>
               <button
                 aria-label="More questions"
-                onClick={() => handleUpdateQuestions(questions + 1)}
+                onClick={() => handleUpdateQuestions(questions + 1, 1)}
               >
                 +
               </button>

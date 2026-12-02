@@ -26,7 +26,34 @@ export const CAP_NOTICE_BODY =
   "Your last session ran past 5 hours, so it was removed and none of it was counted.";
 
 export const MAX_GROUP_MEMBERS = 25;
-export const INVITE_EXPIRY_DAYS = 7;
+export const EXAM_OPTIONS = [
+  { key: "jee-main-2027-jan", label: "JEE Main 2027 (January)", date: "2027-01-21" },
+  { key: "jee-main-2027-apr", label: "JEE Main 2027 (April)", date: "2027-04-01" },
+  { key: "jee-adv-2027", label: "JEE Advanced 2027", date: "2027-05-17" },
+  { key: "jee-main-2028-jan", label: "JEE Main 2028 (January)", date: "2028-01-21" },
+  { key: "jee-main-2028-apr", label: "JEE Main 2028 (April)", date: "2028-04-01" },
+  { key: "jee-adv-2028", label: "JEE Advanced 2028", date: "2028-05-14" },
+  { key: "custom", label: "Custom date", date: "" },
+] as const;
+
+export function isValidISODate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+export function getDaysUntilDate(value: unknown, now = new Date()): number | null {
+  if (!isValidISODate(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const targetDay = Date.UTC(year, month - 1, day);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.ceil((targetDay - today) / 86400000));
+}
 
 export const DEFAULT_POMO_CONFIG: PomoConfig = {
   f: 25,
@@ -91,16 +118,6 @@ export function validateGroupName(name: unknown): { valid: boolean; error?: stri
     return { valid: false, error: "Group name must be between 2 and 30 characters." };
   }
   return { valid: true };
-}
-
-export function isInviteExpired(expiresAt: Date | string | number): boolean {
-  const expiryMs =
-    typeof expiresAt === "number"
-      ? expiresAt
-      : typeof expiresAt === "string"
-      ? new Date(expiresAt).getTime()
-      : expiresAt.getTime();
-  return expiryMs < Date.now();
 }
 
 /**

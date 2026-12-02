@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
-import { SUBJECT_NAMES } from "@/lib/gh/rules";
+import { focSecs, getStudyDay, SUBJECT_NAMES } from "@/lib/gh/rules";
 
 const SUBJECT_COLORS = ["#f43f5e", "#f59e0b", "#3b82f6", "#8b5cf6"];
 
@@ -17,6 +17,13 @@ export default function StatsPage() {
   const [questionsToday, setQuestionsToday] = useState<number>(0);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!timerData?.running) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [timerData?.running?.id]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -70,9 +77,9 @@ export default function StatsPage() {
     ? userStats.subjectBreakdown
     : [0, 0, 0, 0];
   const totalWeekSubSec = breakdown.reduce((a, b) => a + b, 0);
-  const weekDays: Array<{ day: string; date: string; hours: number }> =
-    Array.isArray((timerData as any)?.weekDays)
-      ? (timerData as any).weekDays
+  const savedWeekDays: Array<{ day: string; date: string; hours: number }> =
+    Array.isArray(timerData?.weekDays)
+      ? timerData.weekDays
       : [
           { day: "Mon", date: "", hours: 0 },
           { day: "Tue", date: "", hours: 0 },
@@ -82,6 +89,24 @@ export default function StatsPage() {
           { day: "Sat", date: "", hours: 0 },
           { day: "Sun", date: "", hours: 0 },
         ];
+  const runningSession = timerData?.running;
+  const runningStartedAt = runningSession?.startedAt
+    ? new Date(runningSession.startedAt).getTime()
+    : Number.NaN;
+  const elapsedSeconds = Number.isFinite(runningStartedAt)
+    ? Math.max(0, Math.min(18000, Math.floor((now - runningStartedAt) / 1000)))
+    : 0;
+  const liveFocusSeconds = runningSession
+    ? runningSession.mode === "pomo" && runningSession.pomo
+      ? focSecs(elapsedSeconds, runningSession.pomo)
+      : elapsedSeconds
+    : 0;
+  const todayStudyDay = getStudyDay();
+  const weekDays = savedWeekDays.map((day) =>
+    day.date === todayStudyDay
+      ? { ...day, hours: day.hours + liveFocusSeconds / 3600 }
+      : day
+  );
   const goalH = profile?.dailyGoalH ?? 8;
   const qTarget = profile?.qTarget ?? 50;
 

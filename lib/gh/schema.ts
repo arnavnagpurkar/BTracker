@@ -63,16 +63,6 @@ const SCHEMA_STATEMENTS = [
     group_id bigint not null references gh_groups(id) on delete cascade,
     joined_at timestamptz not null default now()
   )`,
-  `create table if not exists gh_invites (
-    id bigserial primary key,
-    group_id bigint not null references gh_groups(id) on delete cascade,
-    from_user text not null,
-    to_user text not null,
-    status text not null default 'pending' check (status in ('pending','accepted','declined','expired','cancelled')),
-    created_at timestamptz not null default now(),
-    expires_at timestamptz not null default now() + interval '7 days'
-  )`,
-  `create unique index if not exists gh_invites_one_pending on gh_invites (group_id, to_user) where status = 'pending'`,
   `create table if not exists gh_messages (
     id bigserial primary key,
     group_id bigint not null references gh_groups(id) on delete cascade,

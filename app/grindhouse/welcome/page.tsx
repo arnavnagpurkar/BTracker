@@ -3,20 +3,14 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser, useSession } from "@clerk/nextjs";
-import { validateUsername, validateDisplayName } from "@/lib/gh/rules";
+import {
+  EXAM_OPTIONS,
+  validateUsername,
+  validateDisplayName,
+} from "@/lib/gh/rules";
 import "@/components/gh/grindhouse.css";
 
 const HUES = [35, 0, 150, 215, 270, 330];
-
-const EXAMS = [
-  { key: "jee-main-2027-jan", label: "JEE Main 2027 (January)", date: "2027-01-21" },
-  { key: "jee-main-2027-apr", label: "JEE Main 2027 (April)", date: "2027-04-01" },
-  { key: "jee-adv-2027", label: "JEE Advanced 2027", date: "2027-05-17" },
-  { key: "jee-main-2028-jan", label: "JEE Main 2028 (January)", date: "2028-01-21" },
-  { key: "jee-main-2028-apr", label: "JEE Main 2028 (April)", date: "2028-04-01" },
-  { key: "jee-adv-2028", label: "JEE Advanced 2028", date: "2028-05-14" },
-  { key: "custom", label: "Custom date", date: "2027-01-21" },
-];
 
 export default function WelcomePage() {
   const router = useRouter();
@@ -34,8 +28,8 @@ export default function WelcomePage() {
   const [displayName, setDisplayName] = useState("");
   const [avatarHue, setAvatarHue] = useState(35);
 
-  const [examKey, setExamKey] = useState("jee-main-2027-jan");
-  const [examDate, setExamDate] = useState("2027-01-21");
+  const [examKey, setExamKey] = useState<string>(EXAM_OPTIONS[0].key);
+  const [examDate, setExamDate] = useState<string>(EXAM_OPTIONS[0].date);
   const [dailyGoalH, setDailyGoalH] = useState(8);
   const [qTarget, setQTarget] = useState(50);
 
@@ -141,16 +135,22 @@ export default function WelcomePage() {
       }
 
       // 2. Save goals
-      await fetch("/api/gh/me", {
+      const goalsRes = await fetch("/api/gh/me", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           examKey,
-          examDate,
+          examDate: examDate || null,
           dailyGoalH,
           qTarget,
         }),
       });
+      if (!goalsRes.ok) {
+        const err = await goalsRes.json().catch(() => ({}));
+        setGeneralError(err.error || "Could not save your study goals.");
+        setSubmitting(false);
+        return;
+      }
 
       // 3. Optional join group
       if (inviteCode.trim()) {
@@ -369,11 +369,11 @@ export default function WelcomePage() {
                 onChange={(e) => {
                   const k = e.target.value;
                   setExamKey(k);
-                  const found = EXAMS.find((x) => x.key === k);
+                  const found = EXAM_OPTIONS.find((x) => x.key === k);
                   if (found) setExamDate(found.date);
                 }}
               >
-                {EXAMS.map((ex) => (
+                {EXAM_OPTIONS.map((ex) => (
                   <option key={ex.key} value={ex.key}>
                     {ex.label}
                   </option>
