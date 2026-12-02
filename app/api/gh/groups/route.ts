@@ -27,6 +27,10 @@ export async function POST(req: NextRequest) {
     return errorResponse(nv.error || "Invalid group name.", 400, { code: "invalid_name" });
   }
 
+  if (!isDbConfigured() && process.env.NODE_ENV === "production") {
+    return errorResponse("Groups are unavailable because the profile database is not configured.", 503);
+  }
+
   if (isDbConfigured()) {
     try {
       await ensureSchema();
@@ -47,23 +51,23 @@ export async function POST(req: NextRequest) {
       }
 
       const code = await generateUniqueGroupCode(sql);
-
       const groupRows = await sql`
-        insert into gh_groups (name, code, admin_id)
-        values (${name.trim()}, ${code}, ${userId})
-        returning id
+        with created_group as (
+          insert into gh_groups (name, code, admin_id)
+          values (${name.trim()}, ${code}, ${userId})
+          returning id
+        )
+        insert into gh_group_members (group_id, user_id)
+        select id, ${userId} from created_group
+        returning group_id
       `;
-      const groupId = groupRows[0].id;
-
-      await sql`
-        insert into gh_group_members (group_id, user_id, role)
-        values (${groupId}, ${userId}, 'admin')
-      `;
+      const groupId = groupRows[0].group_id;
 
       const group = await fetchGroupDetails(sql, groupId, userId);
       return jsonResponse({ group }, 201);
     } catch (err) {
-      console.warn("[api/gh/groups] POST DB fallback:", (err as Error).message);
+      console.warn("[api/gh/groups] POST database failure:", (err as Error).message);
+      return errorResponse("Could not create group. Please try again.", 503);
     }
   }
 

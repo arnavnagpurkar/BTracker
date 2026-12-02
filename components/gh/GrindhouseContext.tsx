@@ -29,13 +29,11 @@ interface GrindhouseState {
   timerData: TimerData | null;
   leaderboardCache: Record<string, LeaderboardRow[]>;
   groupData: any;
-  rankingData: any[];
   setTimerData: React.Dispatch<React.SetStateAction<TimerData | null>>;
   setProfile: React.Dispatch<React.SetStateAction<GhProfile | null>>;
   setIsStudying: React.Dispatch<React.SetStateAction<boolean>>;
   setLeaderboardCache: (period: string, rows: LeaderboardRow[]) => void;
   setGroupData: (group: any) => void;
-  setRankingData: (ranking: any[]) => void;
   refreshProfile: () => Promise<void>;
   refreshTimer: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -58,7 +56,6 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
   const [timerData, setTimerData] = useState<TimerData | null>(null);
   const [leaderboardCache, setLdCache] = useState<Record<string, LeaderboardRow[]>>({});
   const [groupData, setGroupData] = useState<any>(null);
-  const [rankingData, setRankingData] = useState<any[]>([]);
 
   const initialised = useRef(false);
 
@@ -120,13 +117,11 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
         timerData,
         leaderboardCache,
         groupData,
-        rankingData,
         setTimerData,
         setProfile,
         setIsStudying,
         setLeaderboardCache,
         setGroupData,
-        setRankingData,
         refreshProfile,
         refreshTimer,
         refresh,

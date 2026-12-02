@@ -90,7 +90,7 @@ btracker/
 - It is the visual and behavioural source of truth. Rebuild it as proper React components wired to the real API. Do not embed the HTML and do not ship any of its fake data.
 - Map of the file: sections `#timer` (Focus), `#board` (Leaderboard with Global and Groups tabs), `#profile` (public profile), `#stats`, `#guide`; the chat panel `#chatp`; dialogs `#dlg` (Target and goals) and `#clk` (account manager). The left rail holds the logo, navigation, theme toggle and account button.
 - Logic you can port as is: the Pomodoro maths (`phases`, `pst`, `focSecs`), the leaderboard ranking and block rendering (`ranked`, `board`, `groups`), the charts in `stats`, the guide accordion animation, and the 5-hour removal flow (`over`).
-- Fake data to replace with API data: arrays `U` (users), `GR` (other groups), `QS` (quotes), `EX` (exams), and the numbers in `stats`.
+- Fake data to replace with API data: arrays `U` (users), `QS` (quotes), `EX` (exams), and the numbers in `stats`.
 - Design tokens, the logo and the motion are all in the file's CSS and markup; section 6 summarises them.
 
 ## 5. Product rules (decided; build exactly this)
@@ -110,7 +110,7 @@ btracker/
 
 **Leaderboard**
 - Global tab: one list ranked by hours with Today, This week (Monday start) and This month. Only live timer time counts, and a running session adds its time so far. A blinking green dot in front of the name means studying right now. Do not sort by studying status.
-- Groups tab: your own group's members as blocks (avatar, name, 'Studying Physics, 38 min' with a green dot, or 'Idle, 12 min ago' with a Nudge button, plus hours today). Other groups are listed ranked by total hours with their members hidden.
+- Groups tab: only your own group's members as blocks (avatar, name, 'Studying Physics, 38 min' with a green dot, or 'Idle, 12 min ago' with a Nudge button, plus hours today). Other groups and their activity are not exposed.
 
 **Groups and chat**
 - Groups are optional and private. Maximum 25 members. A person is in at most one group and must leave before joining another.
@@ -249,7 +249,6 @@ Every route requires sign-in (401 otherwise), validates and bounds all input, re
 | `PATCH /api/gh/groups/mine` | `{name?, regenerateCode?}` | `{group}` | 403 not_admin |
 | `DELETE /api/gh/groups/mine` | none | `{ok}` | 403 not_admin |
 | `POST /api/gh/groups/mine/remove` | `{username}` | `{ok}` | 403, 404 |
-| `GET /api/gh/groups/ranking` | `?period=` d, w or m | `{groups:[{name, members, seconds}]}` (other groups only) | none |
 | `POST /api/gh/groups/invites` | `{username}` | 201 `{invite}` | 403, 404 no_user, 409 already_in_group or already_invited |
 | `DELETE /api/gh/groups/invites/[id]` | none | `{ok}` | 403, 404 |
 | `GET /api/gh/invites` | none | `{invites:[{id, groupName, fromUsername, expiresAt}]}` | none |

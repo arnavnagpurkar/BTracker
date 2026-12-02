@@ -17,14 +17,11 @@ export default function LeaderboardPage() {
     setLeaderboardCache,
     groupData: myGroup,
     setGroupData: setMyGroup,
-    rankingData,
-    setRankingData,
   } = useGrindhouse();
 
   const [tab, setTab] = useState<"g" | "grp">("g");
   const [period, setPeriod] = useState<"d" | "w" | "m">("d");
   const [globalRows, setGlobalRows] = useState<LeaderboardRow[]>(leaderboardCache["d"] || []);
-  const [otherGroups, setOtherGroups] = useState<any[]>(rankingData);
   const [toastMessage, setToastMessage] = useState("");
 
   // Modals
@@ -52,19 +49,10 @@ export default function LeaderboardPage() {
 
   const fetchGroupsBoard = async () => {
     try {
-      const [mineRes, rankRes] = await Promise.all([
-        fetch("/api/gh/groups/mine"),
-        fetch(`/api/gh/groups/ranking?period=${period}`),
-      ]);
+      const mineRes = await fetch("/api/gh/groups/mine");
       if (mineRes.ok) {
         const mineData = await mineRes.json();
         setMyGroup(mineData.group);
-      }
-      if (rankRes.ok) {
-        const rankData = await rankRes.json();
-        const grps = rankData.groups || [];
-        setOtherGroups(grps);
-        setRankingData(grps);
       }
     } catch {}
   };
@@ -379,30 +367,8 @@ export default function LeaderboardPage() {
               </div>
             )}
 
-            {/* Other Groups Ranking List */}
-            <div className="row" style={{ margin: "26px 0 10px" }}>
-              <b style={{ fontSize: 16 }}>Other groups today</b>
-            </div>
-
-            <div className="glist">
-              {otherGroups.length === 0 ? (
-                <div className="sub">No other groups found.</div>
-              ) : (
-                otherGroups.map((g, idx) => (
-                  <div key={g.name} className="lrow">
-                    <span className="rk">{idx + 1}</span>
-                    <div className="nm">
-                      {g.name}
-                      <small>{g.members} members</small>
-                    </div>
-                    <span className="hrs">{hh(g.seconds)}</span>
-                  </div>
-                ))
-              )}
-            </div>
-
             <p className="sub" style={{ margin: "14px 4px 0" }}>
-              Groups are private. You can only see the member status breakdown in your own squad.
+              Groups are private. Only your own squad and its member status are shown here.
             </p>
           </div>
         )}

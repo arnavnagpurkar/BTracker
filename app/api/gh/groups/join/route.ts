@@ -25,6 +25,10 @@ export async function POST(req: NextRequest) {
   }
   const cleanCode = code.trim().toUpperCase();
 
+  if (!isDbConfigured() && process.env.NODE_ENV === "production") {
+    return errorResponse("Groups are unavailable because the profile database is not configured.", 503);
+  }
+
   if (isDbConfigured()) {
     try {
       await ensureSchema();
@@ -73,7 +77,8 @@ export async function POST(req: NextRequest) {
       const groupDetails = await fetchGroupDetails(sql, groupId, userId);
       return jsonResponse({ group: groupDetails });
     } catch (err) {
-      console.warn("[api/gh/groups/join] DB fallback:", (err as Error).message);
+      console.warn("[api/gh/groups/join] Database failure:", (err as Error).message);
+      return errorResponse("Could not join group. Please try again.", 503);
     }
   }
 
