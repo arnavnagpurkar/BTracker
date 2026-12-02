@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser, useSession } from "@clerk/nextjs";
 import { validateUsername } from "@/lib/gh/rules";
 import "@/components/gh/grindhouse.css";
 
-export default function SetUsernamePage() {
+function SetUsernameContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo") || "/grindhouse";
@@ -235,5 +235,13 @@ export default function SetUsernamePage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function SetUsernamePage() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <SetUsernameContent />
+    </Suspense>
   );
 }
