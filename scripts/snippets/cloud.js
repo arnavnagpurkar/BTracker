@@ -87,6 +87,19 @@ const CLOUD = {
     else if(migrate || this.pending){ this.pending = true; this.arm(1500); }   /* pending: a repair ran while loading */
     else this.cleanup();
     this.paint();
+    this.syncGrindhouse();
+    try { setInterval(() => this.syncGrindhouse(), 30000); } catch(e) {}
+  },
+  async syncGrindhouse(){
+    try {
+      const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
+      if (r.ok) {
+        window.__GH_SYNC__ = await r.json();
+        if ((location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov")) && typeof viewOverview === "function") {
+          viewOverview();
+        }
+      }
+    } catch(e) {}
   },
   conflict(){
     if(!veil.hidden) return;

@@ -63,16 +63,34 @@ edit("leave text",
   `unsaved: storageWorks() ? "Your latest changes haven't been saved as a code or file yet. They're kept in this browser for now, but save a copy before you close the app."\n                   : "This browser isn't letting the app store anything, so your changes exist only on this page. Save them as a code or file before you close it."`,
   `unsaved: "Your latest changes haven't reached your account yet. Keep this page open for a moment, or press Sync now."`);
 
-// 5. top bar: "Sync" button plus an empty slot where the Clerk profile picture is drawn
+// 5. top bar: Grindhouse button, "Sync" button plus an empty slot where the Clerk profile picture is drawn
 edit("sync button + profile slot",
   '<button class="tool" id="openSave"><span class="dot" id="dirtyDot"></span>Save</button>',
-  '<button class="tool" id="openSave"><span class="dot" id="dirtyDot"></span>Sync</button>\n    <div id="userSlot" aria-hidden="true"></div>');
+  '<a href="/grindhouse" target="_top" class="gh-topbar-link" id="openGrindhouse" title="Enter Grindhouse — Social JEE Study Tracker"><span class="gh-flame">🔥</span><span class="gh-label">Grindhouse</span></a>\n    <button class="tool" id="openSave"><span class="dot" id="dirtyDot"></span>Sync</button>\n    <div id="userSlot" aria-hidden="true"></div>');
 edit("report slot position",
   'function sizeTopbar(){ document.documentElement.style.setProperty("--topbar-h", document.querySelector(".topbar").offsetHeight+"px"); }',
   'function sizeTopbar(){ document.documentElement.style.setProperty("--topbar-h", document.querySelector(".topbar").offsetHeight+"px"); if(typeof postSlot==="function") postSlot(); }');
 edit("home text",
   "Everything is kept in this page and backed up in this browser as you work. Press <strong>Save</strong> to take a code or a text file with you.",
   "Everything is saved to your account as you work — sign in on any device and pick up where you left off.");
+
+// 5b. sync overview numbers (time today, questions, streak) with Grindhouse
+edit("ovDayTotals sync with Grindhouse",
+  'function ovDayTotals(k){\n  const min = S.log.filter(l=>dayKey(new Date(l[0]*60000))===k).reduce((a,l)=>a+l[1],0);\n  const q = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);\n  return {min, q};\n}',
+  'function ovDayTotals(k){\n  let min = S.log.filter(l=>dayKey(new Date(l[0]*60000))===k).reduce((a,l)=>a+l[1],0);\n  let q = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);\n  if(window.__GH_SYNC__){\n    const gh = window.__GH_SYNC__;\n    if(k === todayKey() || k === gh.currentStudyDay){\n      min += (gh.todayMinutes || 0);\n      q += (gh.todayQuestions || 0);\n    } else if(gh.history && gh.history[k]){\n      min += (gh.history[k].min || 0);\n      q += (gh.history[k].q || 0);\n    }\n  }\n  return {min, q};\n}');
+
+edit("ovStreak sync with Grindhouse",
+  'while(active(dayKey(d)) && guard++ < 3650){ n++; d.setDate(d.getDate()-1); }\n  return n;',
+  'while(active(dayKey(d)) && guard++ < 3650){ n++; d.setDate(d.getDate()-1); }\n  if(window.__GH_SYNC__ && typeof window.__GH_SYNC__.streak === "number"){ n = Math.max(n, window.__GH_SYNC__.streak); }\n  return n;');
+
+// 5c. remove study log from sidebar and redirect route to overview
+edit("remove study log from sidebar",
+  '["#/study","Study log","◷","study"],',
+  '');
+
+edit("redirect study route to overview",
+  'if(r.s==="study"){ VIEW={name:"study"}; setAccent(null); paintTabs(); fab.hidden=true; return viewStudy(); }',
+  'if(r.s==="study"){ location.replace("#/ov"); return; }');
 
 // 6. new cloud-save dialog (declared last, so it replaces the old Save dialog)
 edit("save dialog", "</script>\n</body>",
@@ -85,7 +103,7 @@ edit("css", "@media (prefers-reduced-motion:reduce){*{transition:none!important}
 // Only the page's own <head>: newer trackers embed a second full HTML document (the
 // Asymptote viewer, inside a <script type="text/x-asymptote">) with its own charset tag.
 editFirst("font", '<meta charset="utf-8">',
-  '<meta charset="utf-8">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">');
+  '<meta charset="utf-8">\n<link rel="prefetch" href="/grindhouse">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">');
   
 fs.mkdirSync(path.join(root, "lib"), { recursive: true });
 fs.mkdirSync(path.join(root, "patched"), { recursive: true });
