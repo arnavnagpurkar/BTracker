@@ -215,8 +215,13 @@ export async function GET(
         inMyGroup,
       });
     } catch (err) {
-      console.warn("[api/gh/users] DB fallback:", (err as Error).message);
+      console.warn("[api/gh/users] Database lookup failed:", (err as Error).message);
+      return errorResponse("Profile service is temporarily unavailable.", 503);
     }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return errorResponse("Profile database is not configured.", 503);
   }
 
   // Dev in-memory store fallback
