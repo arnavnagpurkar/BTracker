@@ -822,27 +822,6 @@ input[type=number], input[type=text], input[type=date], select {
 
 .msg small { display: block; font-size: 11px; opacity: .65; }
 
-.msg-reactions {
-  display: flex;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.rx-btn {
-  border: 1px solid var(--edge);
-  background: var(--hi);
-  border-radius: 8px;
-  padding: 2px 6px;
-  font-size: 11px;
-  cursor: pointer;
-  color: inherit;
-}
-
-.rx-btn.reacted {
-  border-color: var(--sc);
-  background: color-mix(in srgb, var(--sc) 20%, transparent);
-}
-
 .send { display: flex; gap: 8px; margin-top: 8px; }
 
 /* Dialogs & Toasts */

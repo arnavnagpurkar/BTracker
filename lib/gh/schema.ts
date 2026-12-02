@@ -81,12 +81,6 @@ const SCHEMA_STATEMENTS = [
     created_at timestamptz not null default now()
   )`,
   `create index if not exists gh_messages_group on gh_messages (group_id, id)`,
-  `create table if not exists gh_reactions (
-    message_id bigint not null references gh_messages(id) on delete cascade,
-    user_id text not null,
-    emoji text not null check (char_length(emoji) <= 8),
-    primary key (message_id, user_id, emoji)
-  )`,
   `create table if not exists gh_nudges (
     id bigserial primary key,
     from_user text not null,

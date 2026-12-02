@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
@@ -66,7 +67,24 @@ export async function GET(req: NextRequest) {
       const sql = db();
       const rows = await sql`select * from gh_profiles where user_id = ${userId}`;
       if (rows.length) {
-        return jsonResponse({ profile: mapProfileRow(rows[0]) });
+        let profileRow = rows[0];
+        if (!profileRow.avatar_url) {
+          try {
+            const clerkUser = await currentUser();
+            if (clerkUser?.id === userId && clerkUser.imageUrl) {
+              const updatedRows = await sql`
+                update gh_profiles
+                set avatar_url = ${clerkUser.imageUrl}
+                where user_id = ${userId} and avatar_url is null
+                returning *
+              `;
+              if (updatedRows.length) profileRow = updatedRows[0];
+            }
+          } catch (err) {
+            console.warn("[api/gh/me] Clerk avatar sync warning:", (err as Error).message);
+          }
+        }
+        return jsonResponse({ profile: mapProfileRow(profileRow) });
       }
     }
   } catch (err) {
@@ -111,6 +129,14 @@ export async function POST(req: NextRequest) {
     hue = avatarHue;
   }
 
+  let clerkAvatarUrl: string | null = null;
+  try {
+    const clerkUser = await currentUser();
+    if (clerkUser?.id === userId) clerkAvatarUrl = clerkUser.imageUrl ?? null;
+  } catch (err) {
+    console.warn("[api/gh/me] Clerk avatar lookup warning:", (err as Error).message);
+  }
+
   try {
     const url = process.env.DATABASE_URL;
     if (url && !url.includes("@host/")) {
@@ -128,8 +154,8 @@ export async function POST(req: NextRequest) {
       }
 
       const rows = await sql`
-        insert into gh_profiles (user_id, username, display_name, avatar_hue)
-        values (${userId}, ${cleanUsername}, ${displayName.trim()}, ${hue})
+        insert into gh_profiles (user_id, username, display_name, avatar_hue, avatar_url)
+        values (${userId}, ${cleanUsername}, ${displayName.trim()}, ${hue}, ${clerkAvatarUrl})
         returning *
       `;
 
@@ -147,7 +173,7 @@ export async function POST(req: NextRequest) {
         username: cleanUsername,
         displayName: displayName.trim() || cleanUsername,
         avatarHue: hue,
-        avatarUrl: null,
+        avatarUrl: clerkAvatarUrl,
         examKey: "jee-main-2027-jan",
         examDate: "2027-01-21",
         dailyGoalH: 8,

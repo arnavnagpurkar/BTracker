@@ -216,22 +216,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
     } catch {}
   };
 
-  const handleToggleReaction = async (messageId: string | number, emoji: string) => {
-    try {
-      const res = await fetch(`/api/gh/chat/${messageId}/react`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ emoji }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setMessages((prev) =>
-          prev.map((m) => (m.id === messageId ? { ...m, reactions: data.reactions } : m))
-        );
-      }
-    } catch {}
-  };
-
   const handleInviteUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteInput.trim()) return;
@@ -613,20 +597,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
                     <div key={msg.id} className={`msg ${isMine ? "mine" : ""}`}>
                       <small>{msg.displayName}</small>
                       <div>{msg.body}</div>
-                      <div className="msg-reactions">
-                        <button
-                          className="rx-btn"
-                          onClick={() => handleToggleReaction(msg.id, "❤️")}
-                        >
-                          ❤️ {msg.reactions?.find((r: any) => r.emoji === "❤️")?.count || 0}
-                        </button>
-                        <button
-                          className="rx-btn"
-                          onClick={() => handleToggleReaction(msg.id, "🔥")}
-                        >
-                          🔥 {msg.reactions?.find((r: any) => r.emoji === "🔥")?.count || 0}
-                        </button>
-                      </div>
                     </div>
                   );
                 })

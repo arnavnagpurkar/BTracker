@@ -5,7 +5,6 @@ import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
 import {
   isUserStudying,
   validateMessageBody,
-  groupReactions,
   MAX_MESSAGES_PER_GROUP,
 } from "@/lib/gh/chat";
 import {
@@ -66,25 +65,7 @@ export async function GET(req: NextRequest) {
         messageRows = descRows.reverse();
       }
 
-      const messageIds = messageRows.map((r: any) => r.id);
-      const reactionsByMsg = new Map<string, Array<{ emoji: string; user_id: string }>>();
-
-      if (messageIds.length > 0) {
-        const reactionRows = await sql`
-          select message_id, emoji, user_id
-          from gh_reactions
-          where message_id = any(${messageIds})
-        `;
-        for (const r of reactionRows) {
-          const mid = String(r.message_id);
-          if (!reactionsByMsg.has(mid)) reactionsByMsg.set(mid, []);
-          reactionsByMsg.get(mid)!.push({ emoji: r.emoji, user_id: r.user_id });
-        }
-      }
-
       const messages = messageRows.map((m: any) => {
-        const mid = String(m.id);
-        const rawReactions = reactionsByMsg.get(mid) || [];
         return {
           id: m.id,
           username: m.username,
@@ -92,7 +73,6 @@ export async function GET(req: NextRequest) {
           avatarHue: Number(m.avatar_hue),
           body: m.body,
           createdAt: new Date(m.created_at).toISOString(),
-          reactions: groupReactions(rawReactions, userId),
         };
       });
 
@@ -126,10 +106,6 @@ export async function GET(req: NextRequest) {
         avatarHue: prof.avatarHue,
         body: m.body,
         createdAt: m.createdAt,
-        reactions: groupReactions(
-          m.reactions.map((r) => ({ emoji: r.emoji, user_id: r.userId })),
-          userId
-        ),
       };
     });
 
@@ -198,7 +174,6 @@ export async function POST(req: NextRequest) {
             avatarHue: Number(profile.avatar_hue),
             body: inserted.body,
             createdAt: new Date(inserted.created_at).toISOString(),
-            reactions: [],
           },
         },
         201
@@ -226,7 +201,6 @@ export async function POST(req: NextRequest) {
     userId,
     body: mv.clean,
     createdAt: new Date().toISOString(),
-    reactions: [],
   };
   store.messages.push(msg);
   const prof = ensureDevProfile(userId);
@@ -240,7 +214,6 @@ export async function POST(req: NextRequest) {
         avatarHue: prof.avatarHue,
         body: msg.body,
         createdAt: msg.createdAt,
-        reactions: [],
       },
     },
     201

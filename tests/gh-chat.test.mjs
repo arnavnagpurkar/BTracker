@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 
 const {
   validateMessageBody,
-  validateReactionEmoji,
   validateReportReason,
-  groupReactions,
   MAX_MESSAGE_LENGTH,
   MAX_MESSAGES_PER_GROUP,
   NUDGE_COOLDOWN_SECONDS,
@@ -30,41 +28,10 @@ test("validateMessageBody: bounds and character limits", () => {
   assert.equal(validateMessageBody(123).valid, false);
 });
 
-test("validateReactionEmoji: valid length bounds", () => {
-  assert.equal(validateReactionEmoji("❤️").valid, true);
-  assert.equal(validateReactionEmoji("🔥").valid, true);
-  assert.equal(validateReactionEmoji("👍").valid, true);
-  assert.equal(validateReactionEmoji("").valid, false);
-  assert.equal(validateReactionEmoji("a".repeat(9)).valid, false);
-});
-
 test("validateReportReason: bounds check", () => {
   assert.equal(validateReportReason("Inappropriate messages").valid, true);
   assert.equal(validateReportReason("").valid, false);
   assert.equal(validateReportReason("a".repeat(501)).valid, false);
-});
-
-test("groupReactions: correctly aggregates emoji counts and marks caller's reactions", () => {
-  const currentUserId = "user_me";
-  const rawReactions = [
-    { emoji: "❤️", user_id: "user_1" },
-    { emoji: "❤️", user_id: "user_me" },
-    { emoji: "❤️", user_id: "user_2" },
-    { emoji: "🔥", user_id: "user_3" },
-  ];
-
-  const grouped = groupReactions(rawReactions, currentUserId);
-  assert.equal(grouped.length, 2);
-
-  const heart = grouped.find((r) => r.emoji === "❤️");
-  assert.ok(heart);
-  assert.equal(heart.count, 3);
-  assert.equal(heart.reacted, true);
-
-  const fire = grouped.find((r) => r.emoji === "🔥");
-  assert.ok(fire);
-  assert.equal(fire.count, 1);
-  assert.equal(fire.reacted, false);
 });
 
 test("chat constants: limits and cooldowns", () => {

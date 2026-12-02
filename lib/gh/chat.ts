@@ -19,17 +19,6 @@ export function validateMessageBody(body: unknown): { valid: boolean; error?: st
   return { valid: true, clean };
 }
 
-export function validateReactionEmoji(emoji: unknown): { valid: boolean; error?: string; clean?: string } {
-  if (typeof emoji !== "string") {
-    return { valid: false, error: "Emoji must be a string." };
-  }
-  const clean = emoji.trim();
-  if (clean.length < 1 || clean.length > 8) {
-    return { valid: false, error: "Invalid emoji." };
-  }
-  return { valid: true, clean };
-}
-
 export function validateReportReason(reason: unknown): { valid: boolean; error?: string; clean?: string } {
   if (typeof reason !== "string") {
     return { valid: false, error: "Reason must be a string." };
@@ -67,36 +56,4 @@ export async function isUserStudying(sql: any, userId: string): Promise<boolean>
     return false;
   }
   return true;
-}
-
-export interface FormattedReaction {
-  emoji: string;
-  count: number;
-  reacted: boolean;
-}
-
-export function groupReactions(
-  rawReactions: Array<{ emoji?: string; user_id?: string; [key: string]: any }>,
-  currentUserId: string
-): FormattedReaction[] {
-  const map = new Map<string, { count: number; reacted: boolean }>();
-  for (const r of rawReactions) {
-    if (!r.emoji) continue;
-    const existing = map.get(r.emoji) || { count: 0, reacted: false };
-    existing.count += 1;
-    if (r.user_id === currentUserId) {
-      existing.reacted = true;
-    }
-    map.set(r.emoji, existing);
-  }
-
-  const result: FormattedReaction[] = [];
-  for (const [emoji, data] of map.entries()) {
-    result.push({
-      emoji,
-      count: data.count,
-      reacted: data.reacted,
-    });
-  }
-  return result;
 }

@@ -36,7 +36,6 @@ export interface DevMessage {
   userId: string;
   body: string;
   createdAt: string;
-  reactions: Array<{ emoji: string; userId: string }>;
 }
 
 interface GhDevStore {

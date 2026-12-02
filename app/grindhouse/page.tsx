@@ -23,6 +23,12 @@ const f2 = (n: number) => String(Math.floor(n)).padStart(2, "0");
 const fmt = (s: number) =>
   `${f2(s / 3600)}:${f2((s % 3600) / 60)}:${f2(s % 60)}`;
 const fm = (s: number) => `${f2(s / 60)}:${f2(s % 60)}`;
+const POMO_LIMITS: Record<keyof PomoConfig, [number, number]> = {
+  f: [1, 180],
+  b: [1, 60],
+  l: [1, 90],
+  r: [1, 12],
+};
 
 export default function FocusPage() {
   const { profile, timerData, setTimerData, setIsStudying } = useGrindhouse();
@@ -30,6 +36,12 @@ export default function FocusPage() {
   const [subject, setSubject] = useState(timerData?.running?.subject ?? 0);
   const [mode, setMode] = useState<"free" | "pomo">(timerData?.running?.mode ?? "free");
   const [pomoCfg, setPomoCfg] = useState<PomoConfig>(timerData?.running?.pomo ?? DEFAULT_POMO_CONFIG);
+  const [pomoInputs, setPomoInputs] = useState<Record<keyof PomoConfig, string>>({
+    f: String(timerData?.running?.pomo?.f ?? DEFAULT_POMO_CONFIG.f),
+    b: String(timerData?.running?.pomo?.b ?? DEFAULT_POMO_CONFIG.b),
+    l: String(timerData?.running?.pomo?.l ?? DEFAULT_POMO_CONFIG.l),
+    r: String(timerData?.running?.pomo?.r ?? DEFAULT_POMO_CONFIG.r),
+  });
   const [isRunning, setIsRunning] = useState(!!timerData?.running);
   const [activeSession, setActiveSession] = useState<any>(timerData?.running ?? null);
   const [elapsed, setElapsed] = useState(0);
@@ -55,6 +67,42 @@ export default function FocusPage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 2400);
   };
+
+  useEffect(() => {
+    setPomoInputs({
+      f: String(pomoCfg.f),
+      b: String(pomoCfg.b),
+      l: String(pomoCfg.l),
+      r: String(pomoCfg.r),
+    });
+  }, [pomoCfg.f, pomoCfg.b, pomoCfg.l, pomoCfg.r]);
+
+  const updatePomoInput = (field: keyof PomoConfig, value: string) => {
+    setPomoInputs((current) => ({ ...current, [field]: value }));
+    if (!value) return;
+
+    const parsed = Number(value);
+    const [min, max] = POMO_LIMITS[field];
+    if (Number.isInteger(parsed) && parsed >= min && parsed <= max) {
+      setPomoCfg((current) => ({ ...current, [field]: parsed }));
+    }
+  };
+
+  const commitPomoInput = (field: keyof PomoConfig) => {
+    const [min, max] = POMO_LIMITS[field];
+    const parsed = Number(pomoInputs[field]);
+    const value = pomoInputs[field] && Number.isFinite(parsed)
+      ? Math.max(min, Math.min(max, Math.round(parsed)))
+      : pomoCfg[field];
+    setPomoCfg((current) => ({ ...current, [field]: value }));
+    setPomoInputs((current) => ({ ...current, [field]: String(value) }));
+  };
+
+  useEffect(() => {
+    if (!profile) return;
+    setGoalHours(profile.dailyGoalH ?? 8);
+    setQTarget(profile.qTarget ?? 50);
+  }, [profile?.dailyGoalH, profile?.qTarget]);
 
   // Sync profile & timer status on load
   const fetchStatus = async () => {
@@ -301,9 +349,10 @@ export default function FocusPage() {
                 type="number"
                 min={1}
                 max={180}
-                value={pomoCfg.f}
+                value={pomoInputs.f}
                 disabled={isRunning}
-                onChange={(e) => setPomoCfg({ ...pomoCfg, f: Number(e.target.value) || 25 })}
+                onChange={(e) => updatePomoInput("f", e.target.value)}
+                onBlur={() => commitPomoInput("f")}
               />
             </label>
             <label>
@@ -312,9 +361,10 @@ export default function FocusPage() {
                 type="number"
                 min={1}
                 max={60}
-                value={pomoCfg.b}
+                value={pomoInputs.b}
                 disabled={isRunning}
-                onChange={(e) => setPomoCfg({ ...pomoCfg, b: Number(e.target.value) || 5 })}
+                onChange={(e) => updatePomoInput("b", e.target.value)}
+                onBlur={() => commitPomoInput("b")}
               />
             </label>
             <label>
@@ -323,9 +373,10 @@ export default function FocusPage() {
                 type="number"
                 min={1}
                 max={90}
-                value={pomoCfg.l}
+                value={pomoInputs.l}
                 disabled={isRunning}
-                onChange={(e) => setPomoCfg({ ...pomoCfg, l: Number(e.target.value) || 15 })}
+                onChange={(e) => updatePomoInput("l", e.target.value)}
+                onBlur={() => commitPomoInput("l")}
               />
             </label>
             <label>
@@ -334,9 +385,10 @@ export default function FocusPage() {
                 type="number"
                 min={1}
                 max={12}
-                value={pomoCfg.r}
+                value={pomoInputs.r}
                 disabled={isRunning}
-                onChange={(e) => setPomoCfg({ ...pomoCfg, r: Number(e.target.value) || 4 })}
+                onChange={(e) => updatePomoInput("r", e.target.value)}
+                onBlur={() => commitPomoInput("r")}
               />
             </label>
           </div>

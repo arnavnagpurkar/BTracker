@@ -116,7 +116,7 @@ btracker/
 - Groups are optional and private. Maximum 25 members. A person is in at most one group and must leave before joining another.
 - Joining: with an invite code (format `GH-` plus four characters, for example `GH-7K2Q`), or by accepting an invitation. Only the group admin (the creator) can invite, by username. Nobody can send a join request to an admin. An invitation cannot be sent to someone already in a group and expires after 7 days.
 - The admin can invite, remove members, change the invite code, rename the group and delete it.
-- Chat: text, emoji reactions and nudges. It opens in a panel docked on the right that pushes the main content over and stays open while the user navigates. Starting the timer closes it, and while the timer runs it cannot be opened: show 'Chat can't open while you're studying. Stop the timer first.' The server enforces this too.
+- Chat: text and nudges. It opens in a panel docked on the right that pushes the main content over and stays open while the user navigates. Starting the timer closes it, and while the timer runs it cannot be opened: show 'Chat can't open while you're studying. Stop the timer first.' The server enforces this too.
 
 **Personal stats (private)**
 Daily hours against goal; week and month trends; time per subject; questions against target; streak; consistency (days studied in the last 30); average and longest session; questions per hour; best study window; a 12-week calendar heatmap; personal records; rank history; a subject-balance alert ('Chemistry is well below Maths this week'); a weekly report card.
@@ -207,8 +207,6 @@ create table if not exists gh_messages (id bigserial primary key,
   group_id bigint not null references gh_groups(id) on delete cascade, user_id text not null,
   body text not null check (char_length(body) between 1 and 500), created_at timestamptz not null default now());
 create index if not exists gh_messages_group on gh_messages (group_id, id);
-create table if not exists gh_reactions (message_id bigint not null references gh_messages(id) on delete cascade,
-  user_id text not null, emoji text not null check (char_length(emoji) <= 8), primary key (message_id, user_id, emoji));
 create table if not exists gh_nudges (id bigserial primary key, from_user text not null, to_user text not null,
   created_at timestamptz not null default now());
 create table if not exists gh_reports (id bigserial primary key, reporter text not null, target_user text,
@@ -256,9 +254,8 @@ Every route requires sign-in (401 otherwise), validates and bounds all input, re
 | `DELETE /api/gh/groups/invites/[id]` | none | `{ok}` | 403, 404 |
 | `GET /api/gh/invites` | none | `{invites:[{id, groupName, fromUsername, expiresAt}]}` | none |
 | `POST /api/gh/invites/[id]` | `{action}` accept or decline | `{group}` or `{ok}` | 404, 409 already_in_group, group_full or expired |
-| `GET /api/gh/chat` | `?after=id` | `{messages:[{id, username, displayName, avatarHue, body, createdAt, reactions}]}` | 403 not_in_group, 409 studying |
+| `GET /api/gh/chat` | `?after=id` | `{messages:[{id, username, displayName, avatarHue, body, createdAt}]}` | 403 not_in_group, 409 studying |
 | `POST /api/gh/chat` | `{body}` | 201 `{message}` | 400, 409 studying, 429 |
-| `POST /api/gh/chat/[id]/react` | `{emoji}` (toggles) | `{reactions}` | 409 studying |
 | `POST /api/gh/nudge` | `{username}` | `{ok}` | 409 target_not_idle, 429 |
 | `POST /api/gh/report` | `{username?, messageId?, reason}` | `{ok}` | 400 |
 | `GET /api/gh/logs`, `POST /api/gh/logs`, `DELETE /api/gh/logs/[id]` | POST `{subject, seconds, day?}` | list, 201 `{log}`, `{ok}` | 400 |
@@ -282,7 +279,7 @@ The prototype shows every screen; this list is the checklist.
 - **Guide:** an animated accordion that teaches every feature in plain words (how to start a session, Pomodoro, the 5-hour rule, leaderboard, groups and chat, stats, targets, switching devices, privacy, tips, troubleshooting). Keep it accurate when behaviour changes.
 - **Target and goals dialog:** exam choice and editable date, daily hour goal, daily question target.
 - **Account manager:** Clerk's profile, security and devices (use Clerk's own components), plus an Appearance tab (dark or light) and the avatar picker.
-- **Chat panel:** members with live status, messages, reactions, a message box, and for admins: invite code with copy, invite by username, rename, regenerate code, remove member, delete group. For non-members it shows the join and create options. Opening it while the timer runs is blocked with the message from section 5.
+- **Chat panel:** members with live status, messages, a message box, and for admins: invite code with copy, invite by username, rename, regenerate code, remove member, delete group. For non-members it shows the join and create options. Opening it while the timer runs is blocked with the message from section 5.
 - **Notices:** a banner for any unseen notice, for example a removed 5-hour session, dismissed through the notices API.
 - **Import old progress:** a one-time action in settings that reads the user's saved old-tracker code from `states` (read only), counts solved questions with the same logic the old tracker uses, and stores only the total in `gh_imports`. Nothing in the old data is changed. If the owner wants a deeper import, they will say so.
 - **Main site additions:** in `app/page.tsx` (the iframe parent) show a one-time popup inviting the user to Grindhouse (remember it through `/api/gh/popup`), and add a permanent Grindhouse button in the top bar using the existing slot-position technique.
@@ -304,7 +301,7 @@ Do one step at a time, in this order, following the working protocol in section 
 
 1. **Foundation:** `lib/gh` (pure rules with unit tests, schema, http helpers), profiles, timer, notices, leaderboard APIs. Accept when: the unit tests pass; start, stop and the 5-hour discard work from the browser console; two tabs cannot start two timers.
 2. **Groups and invites:** all group routes. Accept when: the one-group rule, the 25-member cap and the 7-day expiry hold even for simultaneous requests.
-3. **Chat, reactions, nudges, reports:** with the server-side studying block.
+3. **Chat, nudges, reports:** with the server-side studying block.
 4. **The interface:** shell, theme, Welcome, Focus, Leaderboard, profiles, chat panel and dialogs, wired to the APIs.
 5. **Stats, manual logs, questions, targets, quotes, Guide.**
 6. **Import, the popup and button on the main site, the Clerk webhook cleanup.**
