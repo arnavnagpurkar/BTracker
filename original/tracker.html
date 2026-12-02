@@ -423,6 +423,45 @@ table.mk th.dropcol{box-shadow:inset 2px 0 0 var(--accent)}
 .srtap:hover .big{color:var(--ok)}
 .srpace{font-family:var(--mono);font-size:34px;font-weight:650}
 .srhw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.tg-list{display:flex;flex-direction:column;gap:6px}
+.tg-row{display:grid;grid-template-columns:22px minmax(140px,1fr) 104px 320px;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--rule-soft);border-radius:9px;background:var(--ink-2)}
+.tg-row.drag{opacity:.4}.tg-row.over{border-color:var(--accent);box-shadow:0 -2px 0 var(--accent)}
+.tg-grip{cursor:grab;color:var(--text-3);letter-spacing:-2px;text-align:center;user-select:none}
+.tg-name{width:100%}
+.tg-n{font-family:var(--mono);font-size:12px;color:var(--text-3)}
+.tg-acts{display:flex;align-items:center;justify-content:flex-end;gap:6px}.tg-acts .x[disabled]{opacity:.25}
+.tg-merge{max-width:150px}
+@media (max-width:640px){.tg-row{grid-template-columns:22px 1fr;}.tg-n{grid-column:2}.tg-acts{grid-column:1/-1;flex-wrap:wrap}}
+.hwc{padding:8px 12px;margin:5px 0}
+.hwc .hwhead{gap:8px 12px}
+.hwc .loc{white-space:nowrap}
+.hwtxt{flex:1;min-width:160px;display:flex;flex-wrap:wrap;gap:2px 0;font-family:var(--mono);font-size:12.5px;color:var(--text-3)}
+.hq{cursor:pointer;padding:1px 2px;border-radius:4px;user-select:none}
+.hq:not(:last-child)::after{content:",";color:var(--text-3);margin-right:5px}
+.hq:hover{color:var(--text)}
+.hq.d{color:var(--ok);text-shadow:0 0 8px color-mix(in srgb,var(--ok) 60%,transparent);font-weight:700}
+.hq.c{color:var(--ok);font-weight:700}
+.hq.w{color:var(--no);font-weight:700}
+.hq.x{color:var(--cant);font-weight:700}
+.hq.sel{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text)}
+.sr-hwchip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 11px;border-radius:99px;border:1px solid var(--hw);background:rgba(122,162,255,.10);font-size:12.5px}
+.sr-hwchip i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.sr-hwpop{position:absolute;left:0;top:calc(100% + 6px);z-index:40;width:min(420px,calc(100vw - 40px));background:var(--ink-2);border:1px solid var(--rule);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.5);padding:8px;animation:riseIn .15s ease both}
+.sr-hwph{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:13px}.sr-hwph span{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.sr-hwlist{max-height:260px;overflow:auto;display:flex;flex-direction:column}
+.sr-hwrow{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:13px}
+.sr-hwrow:hover{background:var(--ink-3)}
+.sr-hwrow .bx{width:16px;height:16px;border-radius:4px;border:1px solid var(--rule);display:grid;place-items:center;font-size:10px;color:transparent}
+.sr-hwrow.on .bx{background:var(--hw);border-color:var(--hw);color:#08101f}
+.sr-hwrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-hwrow .lf{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.sr-hwft{display:flex;justify-content:flex-end;gap:8px;padding:8px 4px 2px;border-top:1px solid var(--rule-soft);margin-top:6px}
+.sr-over .eyebrow{color:var(--no)}
+.sr-over .ring:first-child .clock{color:var(--no)}
+.sr-over > div:first-child{animation:srOver 2s ease-in-out infinite;border-radius:16px}
+@keyframes srOver{50%{box-shadow:0 0 0 1px rgba(255,95,109,.35),0 0 40px rgba(255,95,109,.18)}}
+.sr-overmsg{margin-top:8px;color:var(--no);font-size:13px;font-weight:600}
+.sr-paused .ring{opacity:.6}
 .srbox{border:1px solid var(--rule);border-radius:9px;padding:9px 12px;text-align:left;min-width:170px;max-width:260px;background:var(--ink-2)}
 .srbox.on{border-color:var(--hw);background:rgba(122,162,255,.10)}
 .srbox b{display:block;font-size:13.5px}
@@ -552,7 +591,7 @@ h1{text-shadow:0 0 26px var(--glow-soft)}
 .cantb.on{box-shadow:0 0 14px color-mix(in srgb,var(--cant) 55%,transparent)}
 .bm.on{box-shadow:0 0 14px color-mix(in srgb,var(--flag) 45%,transparent)}
 .chip.c{box-shadow:0 0 14px var(--glow)}
-.chip.d{box-shadow:0 0 12px color-mix(in srgb,var(--ok) 45%,transparent)}
+.chip.d{background:color-mix(in srgb,var(--ok) 26%,var(--ink-3));border-color:var(--ok);color:#d9ffe9;font-weight:700;box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 55%,transparent),0 0 18px color-mix(in srgb,var(--ok) 70%,transparent)}
 .chip.w{box-shadow:0 0 12px color-mix(in srgb,var(--no) 45%,transparent)}
 .chip:hover{border-color:var(--accent);transform:translateY(-1px)}
 .cell.c,.cell.d{box-shadow:0 0 10px color-mix(in srgb,var(--ok) 35%,transparent)}
@@ -5903,7 +5942,32 @@ const setFlag   = (v,x) => (v & ~8) | (x?8:0);
 const setStars  = (v,x) => (v & ~48) | ((x&3)<<4);
 const key = (s,no,code) => s + no + code;
 
-const tagList = () => BUILT_TAGS.concat(S.x.tags||[]);
+/* the mistake tags in your order, with your names; built-in ones can be renamed or deleted too */
+const tagList = () => {
+  const x = S.x, del = new Set(x.tagDel||[]), ren = x.tagRen||{}, ord = x.tagOrder||[];
+  const all = BUILT_TAGS.filter(t=>!del.has(t.id)).map(t=>({id:t.id, n:ren[t.id]||t.n, built:true})).concat((x.tags||[]).map(t=>({id:t.id, n:t.n})));
+  const pos = id => { const i = ord.indexOf(id); return i<0 ? 1e6 : i; };
+  return all.map((t,i)=>({t,i})).sort((a,b)=>pos(a.t.id)-pos(b.t.id) || a.i-b.i).map(o=>o.t);
+};
+const tagUses = id => Object.values(S.r).reduce((n,rec)=>n + (rec && (rec.t||[]).includes(id) ? 1 : 0), 0);
+function tagRename(id, name){
+  const c = (S.x.tags||[]).find(t=>t.id===id);
+  if(c) c.n = name; else { S.x.tagRen = S.x.tagRen || {}; S.x.tagRen[id] = name; }
+}
+function tagRemove(id){
+  if(BUILT_TAGS.some(t=>t.id===id)){ S.x.tagDel = (S.x.tagDel||[]).filter(x=>x!==id).concat([id]); if(S.x.tagRen) delete S.x.tagRen[id]; }
+  else S.x.tags = (S.x.tags||[]).filter(t=>t.id!==id);
+  if(S.x.tagOrder) S.x.tagOrder = S.x.tagOrder.filter(x=>x!==id);
+}
+/* every question tagged "from" is tagged "to" instead ("" leaves it untagged), then "from" goes */
+function tagMove(from, to){
+  let n = 0;
+  Object.values(S.r).forEach(rec=>{ if(!rec || !(rec.t||[]).includes(from)) return; n++;
+    rec.t = rec.t.filter(x=>x!==from); if(to && !rec.t.includes(to)) rec.t.push(to); });
+  tagRemove(from);
+  return n;
+}
+function tagNew(name){ const id = "u"+Date.now().toString(36)+Math.floor(Math.random()*99); (S.x.tags = S.x.tags||[]).push({id, n:name}); return id; }
 const tagName = id => { const t = tagList().find(t=>t.id===id); return t ? t.n : id; };
 const actList = () => BUILT_ACTS.concat(S.x.acts||[]);
 const todayKey = () => dayKey(new Date());
@@ -7123,12 +7187,14 @@ function viewHomework(){
       <select id="hwSort">
         <option value="loc"${S.hwSort==="loc"?" selected":""}>By location</option>
         <option value="pri"${S.hwSort==="pri"?" selected":""}>Most urgent first</option></select></div>
+      <div class="field"><label>View</label><div class="seg"><button class="${S.look.hwCompact?"":"on"}" data-hwview="0">Buttons</button><button class="${S.look.hwCompact?"on":""}" data-hwview="1">Compact list</button></div></div>
       <span class="spacer"></span>
       <span class="hint" style="margin:0">${S.hwSort==="pri"?"Soonest due date first, then whichever has most left":"Grouped by subject, module and chapter"}</span>
     </div>
     <div id="hwTree"></div>
     <div class="hint">Drag across the question numbers to select several. Double-click one to change its result, stars or note.</div>`;
   document.getElementById("hwSort").onchange = e=>{ S.hwSort = e.target.value; markDirty(); viewHomework(); };
+  app.querySelectorAll("[data-hwview]").forEach(b=>b.onclick = ()=>{ S.look.hwCompact = b.dataset.hwview==="1"; markDirty(); viewHomework(); });
   drawHwForm(); drawHwTree();
 }
 function drawHwForm(){
@@ -7401,6 +7467,21 @@ function hwItemHTML(it, finished, showLoc){
   }).join("");
   const ds = it.due ? dueState(it.due) : "";
   const where = showLoc ? `${esc(subjOf(it.s)?subjOf(it.s).short:it.s)} · ${esc(r.ch.name)} · ` : "";
+  if(S.look.hwCompact){
+    /* one line per list: the question numbers as plain text, coloured by how each went */
+    const txt = r.list.map(i=>{ const v = a[i]||0, res = result(v), qk = qkOf(it,i);
+      const cls = (res===1?"c":res===2?"w":res===3?"x":isDone(v)?"d":"") + (hsel.has(qk)?" sel":"");
+      return `<span class="hq ${cls}" data-hw="${it.id}" data-i="${i}" data-qk="${qk}" title="click to tick, double-click to edit">${i+1}</span>`; }).join("");
+    return `<div class="hwitem hwc ${finished?"fin":""} ${r.over?"warnbox":""} ${ds==="over"&&!finished?"late":""}">
+      <div class="hwhead" style="margin:0">
+        <a class="loc" href="#/${it.s}/${r.ch.mod}/${it.c}/${it.e}">${where}${esc(r.ex.name)}</a>
+        <span class="chips hwtxt">${txt}</span>
+        ${it.due?`<span class="due ${finished?"":ds}">${esc(prettyDue(it.due))}</span>`:""}
+        <span class="prog">${st.done}/${st.total}</span>
+        <button class="tbtn" data-hedit="${esc(it.id)}">Edit</button>
+        ${finished?`<button class="x" data-restore="${it.id}" title="Put back">↩</button>`:""}
+        <button class="x" data-del="${it.id}" title="Remove">×</button></div></div>`;
+  }
   return `<div class="hwitem ${finished?"fin":""} ${r.over?"warnbox":""} ${ds==="over"&&!finished?"late":""}">
     <div class="hwhead">
       <a class="loc" href="#/${it.s}/${r.ch.mod}/${it.c}/${it.e}">${where}${esc(r.ex.name)}</a>
@@ -10252,7 +10333,10 @@ function collRowHTML(qk, col){
    the Study page rather than in a takeover modal. TIMER.sr holds a run in
    progress; nothing here is saved until the run is stopped and logged. */
 function newSR(){ return {phase:"setup", target:S.pom.srQ||10, minutes:S.pom.srM||15,
-  clicker: S.pom.srClicker!==false, source:null, hwId:null, order:[], done:0, startAt:0, tick:null}; }
+  clicker: S.pom.srClicker!==false, source:null, hwIds:[], hwOpen:false, order:[], done:0, startAt:0, tick:null,
+  paused:false, pausedAt:0, pauseAcc:0}; }
+/* seconds actually spent racing — pauses don't count */
+function srElapsed(sr){ const now = Date.now(); return Math.max(0, (now - sr.startAt - (sr.pauseAcc||0) - (sr.paused ? now - sr.pausedAt : 0))/1000); }
 /* question-list homework not yet finished — the ready-made topics a
    speedrun can race through instead of you picking an exercise by hand */
 function speedableHomework(){
@@ -10276,11 +10360,9 @@ function sourceQuestions(src){
   for(let i=0;i<n;i++) if(!isDone(a[i]||0)) out.push(key(src.s,src.c,src.e)+"."+i);
   return out;
 }
-function srSourceLabel(src, hwId){
-  if(hwId){
-    const it = S.h.find(x=>x.id===hwId);
-    if(it){ const r = hwResolve(it); if(!r.missing) return chTitle(r.ch)+" · "+r.ex.name+" (homework)"; }
-  }
+function srSourceLabel(src, hwIds){
+  const names = (hwIds||[]).map(id=>{ const it = S.h.find(x=>x.id===id), r = it && hwResolve(it); return r && !r.missing ? chTitle(r.ch)+" · "+r.ex.name : null; }).filter(Boolean);
+  if(names.length) return (names.length<=2 ? names.join(" + ") : names.slice(0,2).join(" + ")+" + "+(names.length-2)+" more")+" (homework)";
   if(!src) return "Just practising — no specific questions";
   const ch = chapOf(src.s, src.c), ex = ch && exOf(src.s, ch, src.e);
   return ex ? (subjOf(src.s)?subjOf(src.s).short:src.s)+" · "+chTitle(ch)+" · "+ex.name : "Just practising";
@@ -10303,18 +10385,22 @@ function srSetupHTML(){
       <span class="blabel" style="margin:0">minutes</span>
       <span class="blabel" style="margin:0">Show a tap-to-finish button</span>${sw("srClickerSw", sr.clicker)}
     </div>
-    ${hwList.length?`<div class="blabel">Race one of your homework lists</div>
-      <div class="hwrow" style="justify-content:flex-start;margin:8px 0 16px;flex-wrap:wrap;gap:8px">
-        ${hwList.map(x=>`<button class="srbox ${sr.hwId===x.it.id?"on":""}" data-srhw="${esc(x.it.id)}">
-          <b>${esc(x.label)}</b><span>${x.left} of ${x.total} left</span></button>`).join("")}
-        ${sr.hwId?`<button class="tbtn" id="srHwClear">Not this one</button>`:""}
-      </div>`:""}
+    ${hwList.length?(()=>{ sr.hwIds = (sr.hwIds||[]).filter(id=>hwList.some(x=>x.it.id===id)); const chosen = hwList.filter(x=>sr.hwIds.includes(x.it.id));
+      return `<div class="blabel">Race your homework (optional)</div>
+      <div class="hwrow sr-hwpick" style="justify-content:flex-start;margin:8px 0 16px;flex-wrap:wrap;gap:8px;position:relative">
+        <button class="btn" id="srHwBtn">${chosen.length?`Homework lists · ${chosen.length} chosen ▾`:"Choose HW list ▾"}</button>
+        ${chosen.map(x=>`<span class="sr-hwchip">${esc(x.label)} <i>${x.left} left</i><button class="x" data-srhwx="${esc(x.it.id)}" title="Remove">×</button></span>`).join("")}
+        ${sr.hwOpen?`<div class="sr-hwpop" id="srHwPop"><div class="sr-hwph"><b>Homework lists</b><span>${hwList.length}</span></div>
+          <div class="sr-hwlist">${hwList.map(x=>`<label class="sr-hwrow ${sr.hwIds.includes(x.it.id)?"on":""}" data-srhw="${esc(x.it.id)}">
+            <span class="bx">✓</span><span class="nm">${esc(x.label)}</span><span class="lf">${x.left}/${x.total} left</span></label>`).join("")}</div>
+          <div class="sr-hwft"><button class="tbtn" id="srHwNone">Clear</button><button class="btn primary" id="srHwDone">Done</button></div></div>`:""}
+      </div>`; })():""}
     <div class="blabel">${hwList.length?"Or pick any exercise directly":"Practising"} (optional — leave blank to just practice without tracking specific questions)</div>
     <div class="hwrow" style="margin-bottom:14px">
-      <select id="srS" ${sr.hwId?"disabled":""}><option value="">Any…</option>${TREE.order.map(sc=>opt(sc,subjOf(sc).name,sr.source&&sr.source.s)).join("")}</select>
-      <select id="srMo" ${sub&&!sr.hwId?"":"disabled"}><option value="">Module…</option>${sub?sub.order.map(m=>opt(m,sub.modules[m].name,sr.source&&sr.source.m)).join(""):""}</select>
-      <select id="srC" ${mo&&!sr.hwId?"":"disabled"}><option value="">Chapter…</option>${mo?mo.chapters.map(c=>opt(c.no,chTitle(c),sr.source&&sr.source.c)).join(""):""}</select>
-      <select id="srE" ${ch&&!sr.hwId?"":"disabled"}><option value="">Exercise…</option>${exs.map(e=>opt(e.code,e.name,sr.source&&sr.source.e)).join("")}</select>
+      <select id="srS" ${sr.hwIds.length?"disabled":""}><option value="">Any…</option>${TREE.order.map(sc=>opt(sc,subjOf(sc).name,sr.source&&sr.source.s)).join("")}</select>
+      <select id="srMo" ${sub&&!sr.hwIds.length?"":"disabled"}><option value="">Module…</option>${sub?sub.order.map(m=>opt(m,sub.modules[m].name,sr.source&&sr.source.m)).join(""):""}</select>
+      <select id="srC" ${mo&&!sr.hwIds.length?"":"disabled"}><option value="">Chapter…</option>${mo?mo.chapters.map(c=>opt(c.no,chTitle(c),sr.source&&sr.source.c)).join(""):""}</select>
+      <select id="srE" ${ch&&!sr.hwIds.length?"":"disabled"}><option value="">Exercise…</option>${exs.map(e=>opt(e.code,e.name,sr.source&&sr.source.e)).join("")}</select>
     </div>
     <div class="blabel">What are you studying?</div>
     <div class="acts">${allActivities().map(a=>`<button class="actbtn ${TIMER.act===a.id?"on":""}" data-act-pick="${esc(a.id)}">
@@ -10330,13 +10416,21 @@ function wireSrSetup(){
   on("srMo", e=>{ sr.source.m = e.target.value; delete sr.source.c; delete sr.source.e; viewStudy(); });
   on("srC", e=>{ sr.source.c = e.target.value; delete sr.source.e; viewStudy(); });
   on("srE", e=>{ sr.source.e = e.target.value; viewStudy(); });
-  document.querySelectorAll("[data-srhw]").forEach(b=>b.onclick = ()=>{
-    sr.hwId = sr.hwId===b.dataset.srhw ? null : b.dataset.srhw;
-    sr.source = null;                    /* a homework list and a manual pick are mutually exclusive */
+  const hb = document.getElementById("srHwBtn");
+  if(hb) hb.onclick = e=>{ e.stopPropagation(); sr.hwOpen = !sr.hwOpen; viewStudy(); };
+  document.querySelectorAll("[data-srhw]").forEach(b=>b.onclick = e=>{
+    e.preventDefault(); const id = b.dataset.srhw;
+    sr.hwIds = sr.hwIds.includes(id) ? sr.hwIds.filter(x=>x!==id) : sr.hwIds.concat([id]);
+    sr.source = null;                    /* homework lists and a manual pick are mutually exclusive */
     viewStudy();
   });
-  const clr = document.getElementById("srHwClear");
-  if(clr) clr.onclick = ()=>{ sr.hwId = null; viewStudy(); };
+  document.querySelectorAll("[data-srhwx]").forEach(b=>b.onclick = ()=>{ sr.hwIds = sr.hwIds.filter(x=>x!==b.dataset.srhwx); viewStudy(); });
+  const hn = document.getElementById("srHwNone"); if(hn) hn.onclick = ()=>{ sr.hwIds = []; viewStudy(); };
+  const hd = document.getElementById("srHwDone"); if(hd) hd.onclick = ()=>{ sr.hwOpen = false; viewStudy(); };
+  const pop = document.getElementById("srHwPop");
+  if(pop){ const off = e=>{ if(!document.getElementById("srHwPop")){ document.removeEventListener("pointerdown", off, true); return; }
+      if(e.target.closest("#srHwPop,#srHwBtn")) return; document.removeEventListener("pointerdown", off, true); sr.hwOpen = false; viewStudy(); };
+    setTimeout(()=>document.addEventListener("pointerdown", off, true), 0); }
   const swb = document.getElementById("srClickerSw");
   if(swb) swb.onclick = ()=>{ sr.clicker = !sr.clicker; viewStudy(); };
   document.querySelectorAll("[data-act-pick]").forEach(b=>b.onclick = ()=>{ TIMER.act = b.dataset.actPick; viewStudy(); });
@@ -10348,10 +10442,14 @@ function wireSrSetup(){
     if(!TIMER.act){ document.getElementById("srMsg").textContent = "Pick what you are studying first."; return; }
     sr.target = q; sr.minutes = m;
     S.pom.srQ = q; S.pom.srM = m; S.pom.srClicker = sr.clicker; markDirty();
-    if(sr.hwId){
-      const it = S.h.find(x=>x.id===sr.hwId);
-      const r = it && hwResolve(it);
-      sr.order = (r && !r.missing) ? r.list.map(i=>key(it.s,it.c,it.e)+"."+i).filter(qk=>!isDone((S.d[qk.slice(0,qk.lastIndexOf("."))]||[])[Number(qk.slice(qk.lastIndexOf(".")+1))]||0)) : [];
+    sr.hwOpen = false;
+    if(sr.hwIds.length){
+      const seen = new Set();
+      sr.order = [];
+      sr.hwIds.forEach(id=>{ const it = S.h.find(x=>x.id===id), r = it && hwResolve(it); if(!r || r.missing) return;
+        r.list.map(i=>key(it.s,it.c,it.e)+"."+i).forEach(qk=>{
+          if(seen.has(qk) || isDone((S.d[qk.slice(0,qk.lastIndexOf("."))]||[])[Number(qk.slice(qk.lastIndexOf(".")+1))]||0)) return;
+          seen.add(qk); sr.order.push(qk); }); });
     } else {
       sr.order = sr.source && sr.source.e ? sourceQuestions(sr.source) : [];
     }
@@ -10364,7 +10462,7 @@ function srReadyHTML(){
   return `<div class="panel" style="text-align:center">
     <div class="eyebrow">Ready?</div>
     <h2>${sr.target} questions in ${sr.minutes} minutes</h2>
-    <p class="sub">${esc(srSourceLabel(sr.source, sr.hwId))}${sr.order.length?" · "+sr.order.length+" queued":""} · ${sr.clicker?"tap to mark each one":"you will confirm what you finished at the end"}</p>
+    <p class="sub">${esc(srSourceLabel(sr.source, sr.hwIds))}${sr.order.length?" · "+sr.order.length+" queued":""} · ${sr.clicker?"tap to mark each one":"you will confirm what you finished at the end"}</p>
     <div class="hwrow" style="justify-content:center">
       <button class="btn" id="srBack">Not yet</button>
       <button class="btn primary" id="srYes">Yes, start</button>
@@ -10374,7 +10472,7 @@ function wireSrReady(){
   document.getElementById("srBack").onclick = ()=>{ TIMER.sr.phase = "setup"; viewStudy(); };
   document.getElementById("srYes").onclick = ()=>{
     const sr = TIMER.sr;
-    sr.phase = "run"; sr.done = 0; sr.picked = new Set(); sr.mine = new Set(); sr.startAt = Date.now();
+    sr.phase = "run"; sr.done = 0; sr.picked = new Set(); sr.mine = new Set(); sr.startAt = Date.now(); sr.paused = false; sr.pauseAcc = 0;
     clearInterval(sr.tick); sr.tick = setInterval(srTick, 500);
     viewStudy();
   };
@@ -10390,9 +10488,9 @@ function srRing(frac, colour, big, mid, size){
 }
 function srRunHTML(){
   const sr = TIMER.sr;
-  const el = Math.min(sr.minutes*60, (Date.now()-sr.startAt)/1000);
-  const left = Math.max(0, sr.minutes*60 - el);
-  const pace = Math.min(sr.target, Math.round(sr.target * (el/(sr.minutes*60))));
+  const lim = sr.minutes*60, el = srElapsed(sr), over = el > lim;
+  const left = Math.max(0, lim - el);
+  const pace = Math.min(sr.target, Math.round(sr.target * Math.min(1, el/lim)));
   const ratio = pace>0 ? Math.round(sr.done/pace*100) : (sr.done?100:100);
   const good = ratio>=100;
   const label = sr.order.length ? "questions" : "cells";
@@ -10404,17 +10502,19 @@ function srRunHTML(){
       }).join("")
     : Array.from({length: Math.min(sr.target,300)}, (_,i)=>
         `<button class="chip ${picked.has(i)?"c":""}" data-srcell="${i}" ${sr.clicker?"":"disabled"}>${i+1}</button>`).join("");
-  return `<div class="timerwrap" style="align-items:flex-start">
+  return `<div class="timerwrap ${over?"sr-over":""} ${sr.paused?"sr-paused":""}" style="align-items:flex-start">
     <div style="text-align:center">
-      <div class="eyebrow">Speedrun</div>
+      <div class="eyebrow">Speedrun${sr.paused?" · paused":""}${over?" · over time":""}</div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:8px 0">
-        ${srRing(left/(sr.minutes*60), "var(--flag)", fmtClock(left), "time left", 78)}
+        ${over ? srRing(1, "var(--no)", "+"+fmtClock(Math.round(el - lim)), "over the limit", 78) : srRing(left/lim, "var(--flag)", fmtClock(Math.round(left)), "time left", 78)}
         ${srRing(sr.target?pace/sr.target:0, "var(--hw)", String(pace), "should be at")}
         ${srRing(sr.target?sr.done/sr.target:0, good?"var(--ok)":"var(--no)", String(sr.done), "you have done")}
       </div>
       <div class="clock" style="font-size:26px;color:${good?"var(--ok)":"var(--no)"}">${ratio}%</div>
       <div class="hint">${good?"ahead of the pace":"behind the pace"} · ${sr.done} of ${pace} expected by now</div>
+      ${over?`<div class="sr-overmsg">${fmtClock(Math.round(el - lim))} past your ${sr.minutes}-minute limit — keep going, it's still counting</div>`:""}
       <div class="hwrow" style="justify-content:center;margin-top:14px">
+        <button class="btn" id="srPause">${sr.paused?"▶ Resume":"❚❚ Pause"}</button>
         <button class="btn danger" id="srStop">Stop &amp; log</button></div>
     </div>
     <div class="panel" style="flex:1;min-width:240px;max-width:420px">
@@ -10427,8 +10527,9 @@ function srRunHTML(){
 function srTick(){
   const sr = TIMER.sr;
   if(sr.phase !== "run") return;
-  const el = Math.min(sr.minutes*60, (Date.now()-sr.startAt)/1000);
-  if(el >= sr.minutes*60 || sr.done >= sr.target){ srStop(); return; }
+  /* running past the limit is allowed: the run turns red and keeps counting */
+  if(sr.done >= sr.target){ srStop(); return; }
+  if(sr.paused) return;
   if(VIEW.name==="study") viewStudy();
 }
 /* which of the run's questions are ticked — any of them, in any order */
@@ -10468,6 +10569,11 @@ function wireSrRun(){
     else viewStudy();
   });
   document.getElementById("srStop").onclick = srStop;
+  document.getElementById("srPause").onclick = ()=>{
+    if(sr.paused){ sr.pauseAcc = (sr.pauseAcc||0) + (Date.now() - sr.pausedAt); sr.paused = false; }
+    else { sr.paused = true; sr.pausedAt = Date.now(); }
+    viewStudy();
+  };
 }
 /* stopping without the clicker needs to ask what actually got finished */
 function srStop(){
@@ -10519,7 +10625,7 @@ function srStop(){
 function srLog(done){
   const sr = TIMER.sr;
   clearInterval(sr.tick); sr.tick = null;
-  const mins = Math.max(1, Math.round((Date.now()-sr.startAt)/60000));
+  const mins = Math.max(1, Math.round(srElapsed(sr)/60));
   const startMin = Math.floor(sr.startAt/60000);
   /* the trailing 1 marks a speedrun; the two numbers after are target and done,
      which is also how the average-time-per-question statistic is derived */
@@ -14238,6 +14344,85 @@ function srcShort(name){
   let p = vol ? "Vol "+vol[1] : (known[2] && part ? (part.length<=12 ? part : part.split(/[\s,&]+/)[0]) : "");
   return p ? known[1]+" · "+p : known[1];
 }
+function wireTagSettings(){
+  const re = ()=>{ const y = window.scrollY; viewSettings(); window.scrollTo(0, y); };
+  const nameOf = id => (tagList().find(t=>t.id===id)||{}).n || id;
+  const setOrder = ids => { S.x.tagOrder = ids; markDirty(); re(); };
+  app.querySelectorAll("[data-tgname]").forEach(inp=>{
+    /* Enter's keypress must not land on the button of a dialog this opens */
+    inp.onkeydown = e=>{ if(e.key==="Enter"){ e.preventDefault(); inp.blur(); } if(e.key==="Escape"){ e.preventDefault(); inp.value = nameOf(inp.dataset.tgname); inp.blur(); } };
+    inp.onchange = async ()=>{
+      const id = inp.dataset.tgname, v = inp.value.trim();
+      if(!v){ inp.value = nameOf(id); return; }
+      const twin = tagList().find(t=>t.id!==id && t.n.trim().toLowerCase()===v.toLowerCase());
+      if(twin){
+        if(await ask("Unify with “"+twin.n+"”?", "There is already a tag with that name. Its "+tagUses(twin.id)+" and this tag's "+tagUses(id)+" questions will all share “"+twin.n+"”.", "Unify them")){
+          snapshot("unify tags"); tagMove(id, twin.id); markDirty(); re(); toastUndo("Tags unified"); }
+        else inp.value = nameOf(id);
+        return;
+      }
+      snapshot("rename a tag"); tagRename(id, v); markDirty(); re(); toastUndo("Tag renamed");
+    };
+  });
+  app.querySelectorAll("[data-tgmv]").forEach(btn=>btn.onclick = ()=>{
+    const [id, d] = btn.dataset.tgmv.split("|"), ids = tagList().map(t=>t.id), i = ids.indexOf(id), j = i + Number(d);
+    if(j<0 || j>=ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]]; snapshot("reorder tags"); setOrder(ids);
+  });
+  let dragId = null;
+  app.querySelectorAll("[data-tgrow]").forEach(row=>{
+    row.ondragstart = e=>{ if(e.target.closest("input,select,button")){ e.preventDefault(); return; } dragId = row.dataset.tgrow; row.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; };
+    row.ondragend = ()=>{ row.classList.remove("drag"); app.querySelectorAll(".tg-row.over").forEach(r=>r.classList.remove("over")); };
+    row.ondragover = e=>{ if(!dragId) return; e.preventDefault(); row.classList.add("over"); };
+    row.ondragleave = ()=>row.classList.remove("over");
+    row.ondrop = e=>{ e.preventDefault(); const to = row.dataset.tgrow; if(!dragId || to===dragId) return;
+      const ids = tagList().map(t=>t.id).filter(x=>x!==dragId); ids.splice(ids.indexOf(to), 0, dragId); dragId = null;
+      snapshot("reorder tags"); setOrder(ids); };
+  });
+  app.querySelectorAll("[data-tgmerge]").forEach(sel=>sel.onchange = async ()=>{
+    const from = sel.dataset.tgmerge, to = sel.value; if(!to) return;
+    if(!await ask("Merge “"+nameOf(from)+"” into “"+nameOf(to)+"”?", "Its "+tagUses(from)+" question"+(tagUses(from)===1?"":"s")+" will be tagged “"+nameOf(to)+"”, and “"+nameOf(from)+"” goes away.", "Merge")){ sel.value = ""; return; }
+    snapshot("merge tags"); const n = tagMove(from, to); markDirty(); re(); toastUndo(n+" question"+(n===1?"":"s")+" moved to "+nameOf(to));
+  });
+  app.querySelectorAll("[data-tgdel]").forEach(btn=>btn.onclick = ()=>openTagDelete(btn.dataset.tgdel, re));
+  app.querySelectorAll("[data-tgback]").forEach(btn=>btn.onclick = ()=>{
+    snapshot("restore a tag"); S.x.tagDel = (S.x.tagDel||[]).filter(x=>x!==btn.dataset.tgback); markDirty(); re(); });
+  const add = ()=>{ const inp = document.getElementById("tgNew"), v = inp.value.trim(); if(!v) return;
+    if(tagList().some(t=>t.n.trim().toLowerCase()===v.toLowerCase())){ toast("There is already a tag called that"); return; }
+    snapshot("add a tag"); tagNew(v); markDirty(); re(); };
+  const ab = document.getElementById("tgAdd"); if(ab) ab.onclick = add;
+  const ni = document.getElementById("tgNew"); if(ni) ni.onkeydown = e=>{ if(e.key==="Enter") add(); };
+}
+/* deleting a tag: its questions can move to another tag, a brand-new one, or be left untagged */
+function openTagDelete(id, after){
+  const t = tagList().find(x=>x.id===id); if(!t) return;
+  const n = tagUses(id), others = tagList().filter(x=>x.id!==id);
+  openModal(`<h3>Delete “${esc(t.n)}”?</h3>
+    <p>${n ? `${n} question${n===1?" has":"s have"} this tag. Where should ${n===1?"it":"they"} go?` : "No question has this tag."}</p>
+    ${n ? `<div class="opts" id="tdOpts">
+      ${others.length?`<label class="opt on" data-td="tag"><span class="bx">✓</span>Move to <select id="tdTo" style="margin-left:8px">${others.map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join("")}</select></label>`:""}
+      <label class="opt ${others.length?"":"on"}" data-td="new"><span class="bx">✓</span>Move to a new tag <input class="tin" id="tdNew" placeholder="Its name" style="margin-left:8px;flex:1"></label>
+      <label class="opt" data-td="none"><span class="bx">✓</span>Leave ${n===1?"it":"them"} untagged</label></div>` : ""}
+    <div class="msg bad" id="tdMsg"></div>
+    <div class="acts"><button class="btn" id="tdNo">Cancel</button><button class="btn danger" id="tdYes">Delete tag</button></div>`);
+  let mode = others.length ? "tag" : "new";
+  modal.querySelectorAll("[data-td]").forEach(o=>o.onclick = e=>{ mode = o.dataset.td;
+    modal.querySelectorAll("[data-td]").forEach(x=>x.classList.toggle("on", x===o));
+    if(mode==="new" && e.target.id!=="tdNew") modal.querySelector("#tdNew").focus(); });
+  modal.querySelector("#tdNo").onclick = closeModal;
+  modal.querySelector("#tdYes").onclick = ()=>{
+    let to = "";
+    if(n && mode==="tag") to = modal.querySelector("#tdTo").value;
+    if(n && mode==="new"){ const v = modal.querySelector("#tdNew").value.trim();
+      if(!v){ modal.querySelector("#tdMsg").textContent = "Give the new tag a name."; return; }
+      const twin = tagList().find(x=>x.id!==id && x.n.trim().toLowerCase()===v.toLowerCase());
+      snapshot("delete a tag"); to = twin ? twin.id : tagNew(v);
+    } else snapshot("delete a tag");
+    const moved = tagMove(id, to);
+    markDirty(); closeModal(); after && after();
+    toastUndo("“"+t.n+"” deleted"+(moved ? " · "+moved+" question"+(moved===1?"":"s")+(to ? " moved" : " left untagged") : ""));
+  };
+}
 function viewSettings(sec){
   crumbs([{label:"Home",href:"#/"},{label:"Settings"}]);
   const L = S.look;
@@ -14342,10 +14527,30 @@ function viewSettings(sec){
       <span class="blabel" style="margin:0">JEE Advanced</span><input class="tin" type="date" id="exAdv" value="${esc(ex.adv)}">
     </div></section>`;
 
+  /* mistake tags */
+  const tl = tagList();
+  const tags = `<section class="panel setsec" id="set-tags">
+    <div class="eyebrow">Mistake tags</div><h2>The reasons you tag wrong answers with</h2>
+    <p class="sub">Rename a tag, drag or use the arrows to reorder, fold one tag into another, or delete one and move its questions somewhere else. Everything here can be undone.</p>
+    <div class="tg-list" id="tgList">${tl.map((t,i)=>{ const n = tagUses(t.id);
+      return `<div class="tg-row" draggable="true" data-tgrow="${esc(t.id)}">
+        <span class="tg-grip" title="Drag to reorder">⋮⋮</span>
+        <input class="tin tg-name" data-tgname="${esc(t.id)}" value="${esc(t.n)}" aria-label="Tag name">
+        <span class="tg-n">${n} question${n===1?"":"s"}</span>
+        <span class="tg-acts">
+          <button class="x" data-tgmv="${esc(t.id)}|-1" title="Move up" ${i===0?"disabled":""}>↑</button>
+          <button class="x" data-tgmv="${esc(t.id)}|1" title="Move down" ${i===tl.length-1?"disabled":""}>↓</button>
+          <select class="tg-merge" data-tgmerge="${esc(t.id)}" title="Fold this tag into another" ${tl.length<2?"disabled":""}><option value="">Merge into…</option>${tl.filter(o=>o.id!==t.id).map(o=>`<option value="${esc(o.id)}">${esc(o.n)}</option>`).join("")}</select>
+          <button class="tbtn" data-tgdel="${esc(t.id)}">Delete</button></span></div>`; }).join("")}</div>
+    <div class="hwrow" style="margin-top:12px"><input class="tin" id="tgNew" placeholder="Add a tag, e.g. Misread the question" style="flex:1;min-width:220px"><button class="btn" id="tgAdd">Add tag</button></div>
+    ${(S.x.tagDel||[]).length?`<div class="hint">Deleted built-in tags: ${(S.x.tagDel||[]).map(id=>`<button class="tbtn" data-tgback="${esc(id)}" title="Bring it back">${esc((BUILT_TAGS.find(t=>t.id===id)||{n:id}).n)} ↩</button>`).join(" ")}</div>`:""}
+  </section>`;
+
   app.innerHTML = recBanner() + `<div class="pagehead"><div class="eyebrow">Settings</div><h1>Make it yours</h1>
       <p class="sub">For the whole app. The planner's own settings — routines, block types, prep grades — are under Asymptote → Settings.</p></div>
-    <div class="setnav">${[["appearance","Appearance"],["planner","Study log → planner"],["links","Chapter links"],["exams","Exam deadlines"]].map(([id,l])=>`<a class="tbtn ${sec===id?"on":""}" href="#/settings/${id}">${l}</a>`).join("")}</div>
-    ${appearance}${mapping}${links}${jee}`;
+    <div class="setnav">${[["appearance","Appearance"],["tags","Mistake tags"],["planner","Study log → planner"],["links","Chapter links"],["exams","Exam deadlines"]].map(([id,l])=>`<a class="tbtn ${sec===id?"on":""}" href="#/settings/${id}">${l}</a>`).join("")}</div>
+    ${appearance}${tags}${mapping}${links}${jee}`;
+  wireTagSettings();
   if(sec){ const el = document.getElementById("set-"+sec); if(el) setTimeout(()=>el.scrollIntoView({block:"start"}), 30); }
 
   app.querySelectorAll("[data-lookpreset]").forEach(b=>b.onclick = ()=>{ lookPreset(b.dataset.lookpreset); viewSettings(); });

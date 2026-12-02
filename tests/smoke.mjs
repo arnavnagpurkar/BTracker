@@ -14,7 +14,8 @@ async function run({row, ls={}}){
     get:(t,k)=> k in t ? t[k] : U, set:(t,k,v)=>{t[k]=v;return true}});
   win.parent = win;
   const ctx = { window:win, document:new Proxy({fonts:{ready:Promise.resolve()}},{get:(t,k)=>k in t?t[k]:U,set:()=>true}), navigator:U, location:win.location, history:U, Blob:U, URL:U, FileReader:U,
-    requestAnimationFrame:()=>1, cancelAnimationFrame(){}, getComputedStyle:()=>U, ResizeObserver:class{observe(){}}, AbortController,
+    requestAnimationFrame:()=>1, cancelAnimationFrame(){}, getComputedStyle:()=>U, ResizeObserver:class{observe(){}},
+    MutationObserver:class{observe(){} disconnect(){}}, AbortController,
     setTimeout:(f,ms)=>{timers.push([f,ms]);return timers.length}, clearTimeout(){}, setInterval:()=>1, clearInterval(){},
     console, Date, JSON, Math, Object, Array, Set, Map, Number, String, Promise, RegExp, Error, parseInt, parseFloat, isFinite, isNaN,
     btoa:s=>Buffer.from(s,"binary").toString("base64"), atob:s=>Buffer.from(s,"base64").toString("binary"),
