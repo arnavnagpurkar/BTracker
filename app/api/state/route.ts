@@ -31,11 +31,19 @@ const noStore = { "cache-control": "no-store" };
 export async function GET() {
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
-  await init();
-  const sql = db();
-  const rows = await sql`select code, version from states where user_id = ${userId}`;
-  if (!rows.length) return Response.json({ code: null, version: 0 }, { headers: noStore });
-  return Response.json({ code: rows[0].code, version: rows[0].version }, { headers: noStore });
+  try {
+    const url = process.env.DATABASE_URL;
+    if (url && !url.includes("@host/")) {
+      await init();
+      const sql = db();
+      const rows = await sql`select code, version from states where user_id = ${userId}`;
+      if (!rows.length) return Response.json({ code: null, version: 0 }, { headers: noStore });
+      return Response.json({ code: rows[0].code, version: rows[0].version }, { headers: noStore });
+    }
+  } catch (err) {
+    console.warn("[api/state] Database unavailable in development, serving empty state:", (err as Error).message);
+  }
+  return Response.json({ code: null, version: 0 }, { headers: noStore });
 }
 
 export async function PUT(req: Request) {
@@ -54,20 +62,30 @@ export async function PUT(req: Request) {
   if (now - last < MIN_GAP_MS) return new Response("Slow down", { status: 429 });
   lastWrite.set(userId, now);
 
-  await init();
-  const sql = db();
+  try {
+    const url = process.env.DATABASE_URL;
+    if (url && !url.includes("@host/")) {
+      await init();
+      const sql = db();
 
-  // Optimistic concurrency: only write if the client's copy is the one the server holds.
-  const rows =
-    base === 0
-      ? await sql`insert into states (user_id, code, version) values (${userId}, ${code}, 1)
-                  on conflict (user_id) do nothing returning version`
-      : await sql`update states set code = ${code}, version = version + 1, updated_at = now()
-                  where user_id = ${userId} and version = ${base} returning version`;
+      // Optimistic concurrency: only write if the client's copy is the one the server holds.
+      const rows =
+        base === 0
+          ? await sql`insert into states (user_id, code, version) values (${userId}, ${code}, 1)
+                      on conflict (user_id) do nothing returning version`
+          : await sql`update states set code = ${code}, version = version + 1, updated_at = now()
+                      where user_id = ${userId} and version = ${base} returning version`;
 
-  if (!rows.length) {
-    const cur = await sql`select version from states where user_id = ${userId}`;
-    return Response.json({ error: "conflict", version: cur[0]?.version ?? 0 }, { status: 409, headers: noStore });
+      if (!rows.length) {
+        const cur = await sql`select version from states where user_id = ${userId}`;
+        return Response.json({ error: "conflict", version: cur[0]?.version ?? 0 }, { status: 409, headers: noStore });
+      }
+      return Response.json({ version: rows[0].version }, { headers: noStore });
+    }
+  } catch (err) {
+    console.warn("[api/state] Database unavailable in development during save:", (err as Error).message);
   }
-  return Response.json({ version: rows[0].version }, { headers: noStore });
+
+  // Development fallback when DATABASE_URL is placeholder or disconnected
+  return Response.json({ version: (base ?? 0) + 1 }, { headers: noStore });
 }

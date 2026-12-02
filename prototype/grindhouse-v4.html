@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grindhouse (mockup)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#09090b;--ink:#fafafa;--mute:#a1a1aa;--glass:rgba(255,255,255,.045);--edge:rgba(255,255,255,.09);--hi:rgba(255,255,255,.08);--ok:#22c55e;--sc:#f43f5e;--btn:#fafafa;--btnt:#09090b;--panel:rgba(18,18,22,.88);--sel:rgba(255,255,255,.14);--g1:rgba(255,255,255,.07);--g2:rgba(255,255,255,.025);--hl:rgba(255,255,255,.1);--rw:60px;--a1:rgba(59,130,246,.16);--a2:rgba(244,63,94,.1);--a3:rgba(245,158,11,.08);--a4:rgba(6,182,212,.08);--e1:rgba(255,255,255,.24);--e2:rgba(255,255,255,.04);--cw:360px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background-color:var(--bg);background-image:radial-gradient(900px 520px at 12% -12%,var(--a1),transparent 70%),radial-gradient(800px 520px at 100% 0,var(--a2),transparent 70%);background-attachment:fixed;transition:background-color .4s}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:400 14px/1.5 Geist,system-ui,sans-serif;min-height:100vh;overflow-x:hidden;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.glass,.card{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:16px}
+.card{padding:20px}.card h3{margin:0 0 12px;font-size:15px;font-weight:600}
+.rail{position:fixed;left:12px;top:12px;bottom:12px;width:var(--rw);z-index:15;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 9px;transition:width .25s}
+.mark{width:34px;height:34px;border-radius:10px;background:#fafafa;color:#09090b;display:grid;place-items:center;font-weight:700;margin-bottom:12px}
+.rb{width:42px;height:42px;border:0;background:none;border-radius:12px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:12px;position:relative;flex:none}
+.rb:hover{background:var(--hi);color:var(--ink)}.rb.on{background:var(--hi);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.rb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.rb span{display:none;font-weight:500;white-space:nowrap}@media(min-width:820px){.rail.open .rb{width:100%;justify-content:flex-start;padding:0 11px}.rail.open .rb span{display:inline}.rail.open .brand{justify-content:flex-start;padding-left:3px}.rail.open .wm{display:inline}}
+.sp{flex:1}.me{border:0;background:none;padding:0;position:relative;border-radius:50%}
+main{margin-left:calc(var(--rw) + 24px);margin-right:var(--mr,0px);padding:14px clamp(14px,2.4vw,32px) 40px;transition:margin .35s cubic-bezier(.2,.8,.2,1)}
+.top{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.quote{flex:1;min-width:0;padding:10px 16px;border-left:2px solid var(--sc);color:var(--ink);font-weight:500}
+.quote small{color:var(--mute);margin-left:8px}
+.cd{border:1px solid var(--edge);background:var(--glass);border-radius:14px;padding:6px 14px;text-align:left}
+.cd b{display:block;font-size:17px;line-height:1.2}.cd span{font-size:11px;color:var(--mute)}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;gap:14px}main{container-type:inline-size}@container (min-width:860px){.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.sub{color:var(--mute);font-size:12.5px}.row{display:flex;align-items:center;gap:12px}
+.ringbox{position:relative;width:min(270px,74vw);aspect-ratio:1;margin:8px auto}
+.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringbox .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.clock{font-size:clamp(34px,8vw,46px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.chip{border:1px solid var(--edge);background:none;border-radius:999px;padding:6px 14px;font-weight:500;color:var(--mute);display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,#fff)}
+.chip.on{color:var(--ink);border-color:var(--c,#fff);background:color-mix(in srgb,var(--c,#fff) 16%,transparent)}
+.seg{display:flex;justify-content:center}.seg>div{display:inline-flex;background:var(--hi);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 16px;border-radius:8px;color:var(--mute);font-weight:500}.seg .on{background:rgba(255,255,255,.14);color:var(--ink)}
+.pset{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.pset.on{display:grid}
+.pset label,dialog label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}dialog label{margin-top:12px}
+input[type=number],input[type=text],input[type=date],select{width:100%;border:1px solid var(--edge);background:var(--hi);border-radius:10px;padding:8px 10px;min-width:0}
+select option{color:#222}
+.go{width:100%;border:0;border-radius:12px;background:#fafafa;color:#09090b;font-weight:600;font-size:15px;padding:13px}.go:hover{background:#e4e4e7}.go.stop{background:#27272a;color:#fafafa;box-shadow:inset 0 0 0 1px var(--edge)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:8px;animation:bl 1.6s infinite}.dot.off{background:#52525b;box-shadow:none;animation:none}
+@keyframes bl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.av{border-radius:50%;display:grid;place-items:center;flex:none;font-weight:600;color:#fff}
+.mini{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;flex:none}.mini b{width:58px;height:58px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:14px;font-weight:600}
+.qb{display:flex;align-items:center;gap:12px}.qb button,.ibtn{border:1px solid var(--edge);background:var(--hi);border-radius:10px}.qb button{width:34px;height:34px;font-size:18px}.ibtn{padding:6px 12px}
+.bar{height:6px;border-radius:6px;background:var(--hi);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:#fafafa}
+.tabs{display:flex;gap:6px;margin:12px 0;overflow-x:auto}
+.lrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;width:100%;border:0;background:none;text-align:left}
+.lrow:hover{background:var(--hi)}.lrow.you{background:rgba(255,255,255,.07)}
+.rk{width:26px;color:var(--mute);font-weight:600;text-align:center}.lrow:nth-child(-n+3) .rk{color:var(--ink)}
+.nm{flex:1;min-width:0;font-weight:500}.nm small{display:block;color:var(--mute);font-weight:400;font-size:12px}.hrs{font-weight:600}
+.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.blk{border:1px solid var(--edge);background:var(--glass);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.blk.live{border-color:rgba(34,197,94,.45)}.blk .st{font-size:12.5px;color:var(--mute)}.blk.live .st{color:var(--ok)}
+.glist .lrow{border:1px solid var(--edge);margin-bottom:8px;border-radius:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:760px){.kpis{grid-template-columns:repeat(3,1fr)}}@media(min-width:1180px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi{padding:14px}.kpi b{display:block;font-size:22px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:10px;height:160px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;font-size:12px;color:var(--mute)}
+.bars i{width:100%;border-radius:6px 6px 2px 2px;background:#e4e4e7;min-height:4px}
+.donut{width:130px;height:130px;border-radius:50%;flex:none;-webkit-mask:radial-gradient(circle,transparent 42px,#000 43px);mask:radial-gradient(circle,transparent 42px,#000 43px)}
+.leg{display:grid;gap:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:4px;overflow-x:auto}
+.heat i{width:16px;height:16px;border-radius:4px;background:color-mix(in srgb,var(--ok) var(--l),var(--hi))}
+.chatp{position:fixed;right:12px;top:12px;bottom:12px;width:var(--cw);max-width:calc(100vw - 24px);z-index:14;transform:translateX(115%);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s;display:flex;flex-direction:column;padding:16px;background:var(--panel)}
+.chatp.on{transform:none;opacity:1}.chatp>div{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}.hid{display:none!important}
+.mem{max-height:140px;overflow-y:auto}.mr{display:flex;align-items:center;gap:10px;padding:5px 2px}.mr .nm{cursor:pointer}
+.chat{flex:1;min-height:100px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:7px 12px;border-radius:14px;background:var(--hi);align-self:flex-start}
+.msg.mine{align-self:flex-end;background:#fafafa;color:#09090b}.msg small{display:block;font-size:11px;opacity:.65}.msg button{border:0;background:none;padding:0 0 0 6px;color:inherit}
+.send{display:flex;gap:8px}.pbtn{border:0;background:#fafafa;color:#09090b;border-radius:10px;padding:8px 14px;font-weight:600;white-space:nowrap}
+dialog{border:1px solid var(--edge);border-radius:18px;background:#111114;color:var(--ink);padding:22px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#clk{width:min(720px,94vw);padding:0;overflow:hidden}.cl{display:grid;grid-template-columns:190px 1fr;min-height:400px}
+.cln{background:var(--glass);padding:18px 10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--edge)}
+.cln button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:10px;color:var(--mute);font-weight:500}.cln .on{background:var(--hi);color:var(--ink)}
+.clb{padding:22px;display:flex;flex-direction:column;gap:10px}.sw{display:flex;gap:8px}.sw button{border:2px solid transparent;border-radius:50%;padding:2px;background:none}.sw .on{border-color:#fff}
+@media(max-width:560px){.cl{grid-template-columns:1fr}.cln{flex-direction:row;overflow-x:auto;border:0}}
+.notice{display:none;padding:12px 16px;margin-bottom:14px;border-radius:14px;border:1px solid #f59e0b;background:rgba(245,158,11,.1)}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#fafafa;color:#09090b;padding:9px 16px;border-radius:12px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}.toast.on{opacity:1}
+@media(max-width:819px){
+.rail{top:auto;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;flex-direction:row;justify-content:space-around;padding:6px}
+.mark,.sp,#tg,#thm,#sbtn{display:none}.brand{width:auto;flex:none;margin:0;padding:0 6px 0 4px}.logo{width:34px;height:34px}.me{flex:none}.rb{width:auto;flex:1;height:48px;flex-direction:column;gap:0}.rb span{display:block;font-size:10px}
+main{margin-left:0;padding:12px 12px 100px}.pset{grid-template-columns:repeat(2,1fr)}
+.chatp{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:auto;max-width:none}.toast{bottom:110px}}
+body.open{--rw:216px}
+:root[data-theme="light"]{--bg:#ffffff;--ink:#0f1220;--mute:#5f6b85;--glass:rgba(255,255,255,.75);--edge:rgba(20,24,50,.1);--hi:rgba(20,24,50,.055);--ok:#16a34a;--btn:#0f1220;--btnt:#ffffff;--panel:rgba(255,255,255,.94);--sel:rgba(20,24,50,.09);--g1:rgba(255,255,255,.96);--g2:rgba(243,246,253,.92);--hl:#fff;--a1:rgba(59,130,246,.10);--a2:rgba(244,63,94,.07);--a3:rgba(245,158,11,.10);--a4:rgba(6,182,212,.10);--e1:rgba(30,40,100,.18);--e2:rgba(30,40,100,.04);color-scheme:light}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px;width:100%;justify-content:center}.logo{width:36px;height:36px;flex:none}.wm{display:none;font-weight:700;font-size:17px;letter-spacing:-.01em}
+:focus-visible{outline-color:var(--ink)}
+.go,.pbtn,.msg.mine,.toast{background:var(--btn);color:var(--btnt)}.go:hover{background:var(--btn);filter:brightness(.9)}
+.go.stop{background:var(--hi);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.bar i,.bars i{background:var(--ink);opacity:.85}.seg .on{background:var(--sel)}.lrow.you{background:var(--hi)}.sw .on{border-color:var(--ink)}
+dialog{background:var(--bg)}
+.rail.glass{border-radius:22px}
+.card{border:0;border-radius:24px;background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--hl),0 24px 60px -34px rgba(0,0,0,.6)}
+#tcard.card{background:none;box-shadow:none;padding:4px 0}
+.kpi.card{background:none;box-shadow:none;padding:6px 4px}.kpis{gap:6px 18px}
+.lrow{border-radius:16px;padding:12px 14px}.lrow:nth-child(1) .rk{color:#fbbf24}.lrow:nth-child(2) .rk{color:#cbd5e1}.lrow:nth-child(3) .rk{color:#fb923c}
+.blk{border:0;border-radius:20px;background:linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--hl)}
+.blk.live{box-shadow:inset 0 0 0 1px rgba(34,197,94,.55),0 0 34px -14px #22c55e}
+.quote.glass{border-left:0;border-radius:18px;position:relative;padding-left:20px}.quote:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--sc)}
+.cd{border:0;border-radius:18px;box-shadow:inset 0 1px 0 var(--hl)}
+.gd details{padding:12px 4px;border-bottom:1px solid var(--edge)}.gd details:last-child{border:0}.gd summary{cursor:pointer;font-weight:600;font-size:15px}.gd p{color:var(--mute);margin:8px 0 0}
+@keyframes fade{from{opacity:0}}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes sweep{from{opacity:0;transform:rotate(-70deg) scale(.88)}}
+@keyframes glow{50%{filter:drop-shadow(0 0 18px var(--sc))}}
+@keyframes flick{50%{transform:scale(1.07,.96)}}
+@keyframes drift{to{transform:translate3d(4%,-6%,0) scale(1.12)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 520px at 18% 82%,var(--a3),transparent 70%),radial-gradient(480px 480px at 88% 72%,var(--a4),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+.view.on{animation:fade .4s}.view.on .grid>*,.view.on>.card{animation:viewIn .55s cubic-bezier(.2,.8,.2,1) both}
+.view.on .grid>*:nth-child(2){animation-delay:.07s}.view.on .grid>*:nth-child(3){animation-delay:.14s}.view.on .grid>*:nth-child(4){animation-delay:.2s}
+.card{position:relative}.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(150deg,var(--e1),transparent 38%,var(--e2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+:root[data-theme="light"] .card{box-shadow:inset 0 1px 0 #fff,0 20px 44px -26px rgba(30,40,100,.28)}
+#tcard.card{padding:26px;background:radial-gradient(440px 340px at 50% 36%,color-mix(in srgb,var(--sc) 20%,transparent),transparent 70%),linear-gradient(180deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--hl),0 30px 70px -40px var(--sc)}
+.ringbox{width:min(340px,72vw)}.clock{font-size:clamp(38px,7vw,58px)}.ringbox svg{animation:sweep .9s cubic-bezier(.2,.8,.2,1)}
+#arc{transition:stroke-dashoffset 1s linear,stroke .4s}#tcard.running #arc{animation:glow 2.4s ease-in-out infinite}
+.kpis{grid-template-columns:repeat(2,1fr);gap:12px}@container (min-width:620px){.kpis{grid-template-columns:repeat(3,1fr)}}@container (min-width:1000px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi.card{padding:16px 18px;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 18%,transparent),var(--g2));box-shadow:inset 0 1px 0 var(--hl)}.kpi b{color:var(--k);font-size:24px}
+.kpis .kpi:nth-child(1){--k:#f43f5e}.kpis .kpi:nth-child(2){--k:#f59e0b}.kpis .kpi:nth-child(3){--k:#3b82f6}.kpis .kpi:nth-child(4){--k:#8b5cf6}.kpis .kpi:nth-child(5){--k:#22c55e}.kpis .kpi:nth-child(6){--k:#06b6d4}
+.bars i{transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}.donut{animation:sweep 1s cubic-bezier(.2,.8,.2,1)}.bar i{transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.lg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:2px 18px}
+.blk{transition:transform .3s,box-shadow .3s}.blk:hover{transform:translateY(-4px)}.lrow{transition:background .2s,transform .2s}.lrow:hover{transform:translateX(3px)}
+button:active:not(:disabled){transform:scale(.97)}.go{transition:transform .2s,background .2s,box-shadow .2s}.go:hover{transform:translateY(-2px);box-shadow:0 14px 34px -14px var(--sc)}.chip{transition:all .2s}.chip:hover{transform:translateY(-1px)}
+.msg{animation:msgIn .3s cubic-bezier(.2,.8,.2,1)}
+.toast{transform:translate(-50%,14px);transition:opacity .25s,transform .25s}.toast.on{transform:translate(-50%,0)}
+dialog[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:fade .3s}
+.brand .logo{transition:transform .4s cubic-bezier(.2,.8,.2,1)}.brand:hover .logo{transform:rotate(-8deg) scale(1.08)}.logo path:last-child{transform-origin:18px 26px;animation:flick 2.6s ease-in-out infinite}
+.rb.shake{animation:shake .4s}
+.ava{position:relative;display:grid;flex:none}.mt{display:none;flex-direction:column;line-height:1.25;min-width:0;text-align:left}.mt b{font-size:14px}.mt small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me{border-radius:14px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+@media(min-width:820px){.rail.open .me{width:100%;padding:8px}.rail.open .me:hover{background:var(--hi)}.rail.open .mt{display:flex;animation:fade .3s .05s both}.rail.open .rb span{animation:fade .3s .05s both}.rail:not(.open) .rb:hover::after{content:attr(aria-label);position:absolute;left:54px;background:var(--btn);color:var(--btnt);padding:4px 10px;border-radius:8px;font-size:12px;white-space:nowrap;pointer-events:none;animation:fade .15s;z-index:30}body.chat{--mr:calc(var(--cw) + 24px)}}
+.gd summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;transition:color .2s}.gd summary::-webkit-details-marker{display:none}.gd summary::after{content:"+";font-size:20px;color:var(--mute);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.gd details[open] summary::after{transform:rotate(45deg)}.gd summary:hover{color:var(--sc)}
+@container (min-width:900px){.gd{columns:2;column-gap:40px}.gd details{break-inside:avoid}}
+.qs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}.qs3>div{padding:16px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--sc) 16%,transparent),var(--g2));display:flex;flex-direction:column;gap:2px;box-shadow:inset 0 1px 0 var(--hl)}.qs3 b{width:28px;height:28px;border-radius:50%;background:var(--btn);color:var(--btnt);display:grid;place-items:center;margin-bottom:8px}.qs3 span{font-weight:600}.qs3 small{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.brand{cursor:pointer}.brand:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}
+@media(max-width:819px){.rail .brand{width:auto;flex:none;margin:0;padding:0 6px 0 4px;justify-content:flex-start}.rail .logo{width:34px;height:34px}.rail .me{flex:none}}
+</style>
+</head>
+<body>
+<aside class="rail glass" id="rail">
+ <div class="brand" id="home" role="button" tabindex="0" aria-label="Grindhouse home"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="lgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><rect width="36" height="36" rx="11" fill="url(#lgrad)"/><path d="M8.5 17.5 18 9l9.5 8.5V27a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M18 25.5c-2.3 0-3.7-1.5-3.7-3.3 0-1.7 1.300-2.500 2-3.800.3 1 1 1.400 1.500 1.200.6-1.100.5-2.400-.1-3.600 2.700 1.200 4 3.500 4 5.700 0 1.900-1.400 3.800-3.700 3.800z" fill="#fff"/></svg><span class="wm">Grindhouse</span></div>
+ <button class="rb" id="tg" data-i="menu" aria-label="Expand sidebar"><span>Collapse</span></button>
+ <button class="rb on" data-v="timer" data-i="timer" aria-label="Focus"><span>Focus</span></button>
+ <button class="rb" data-v="board" data-i="board" aria-label="Leaderboard"><span>Board</span></button>
+ <button class="rb" data-v="stats" data-i="stats" aria-label="Stats"><span>Stats</span></button>
+ <button class="rb" id="gbtn" data-i="chat" aria-label="Group chat"><span>Chat</span></button>
+ <button class="rb" id="sbtn" data-i="target" aria-label="Target and goals"><span>Target</span></button>
+ <button class="rb" data-v="guide" data-i="guide" aria-label="How to use"><span>Guide</span></button>
+ <button class="rb" id="thm" data-i="theme" aria-label="Switch light or dark"><span>Theme</span></button>
+ <div class="sp"></div>
+ <button class="me" id="meb" aria-label="Your account"></button>
+</aside>
+
+<aside class="chatp glass" id="chatp" aria-label="Group chat">
+ <div id="gin">
+  <div class="row"><b id="gname">Kota Night Owls</b><span class="sp"></span><span class="sub" id="gcount"></span><button class="ibtn" id="gx" aria-label="Close">✕</button></div>
+  <div class="mem" id="mem"></div>
+  <div class="chat" id="chat"></div>
+  <form class="send" id="sf"><input type="text" id="mi" placeholder="Message the group" aria-label="Message"><button class="pbtn">Send</button></form>
+  <div id="admin">
+   <div class="row"><div><div class="sub">Invite code</div><b id="gcode">GH-7K2Q</b></div><span class="sp"></span><button class="ibtn" id="leave">Leave</button></div>
+   <form class="send" id="inv"><input type="text" id="iu" placeholder="Invite by username" aria-label="Username"><button class="pbtn">Invite</button></form>
+   <div class="sub" id="imsg">Invites expire in 7 days. Try riya_pcm (already in a group).</div>
+  </div>
+ </div>
+ <div id="gjoin" class="hid">
+  <div class="row"><b>Study groups</b><span class="sp"></span><button class="ibtn" id="gx2" aria-label="Close">✕</button></div>
+  <p class="sub">Groups are optional. Join with an invite code, or wait for an admin to invite your username.</p>
+  <form class="send" id="jf"><input type="text" id="jc" placeholder="Invite code, e.g. GH-7K2Q" aria-label="Invite code"><button class="pbtn">Join</button></form>
+  <div class="sub" id="jmsg"></div>
+  <button class="ibtn" id="mk" style="align-self:flex-start">Create my own group</button>
+ </div>
+</aside>
+
+<main>
+ <div class="top">
+  <div class="quote glass"><span id="quote"></span><small id="qby"></small></div>
+  <button class="cd" id="exam"><b id="days"></b><span id="exname"></span></button>
+ </div>
+ <div class="notice" id="notice"></div>
+
+ <section class="view on" id="timer">
+  <div class="grid g2">
+   <div class="card" id="tcard">
+    <div class="seg"><div id="mode"><button class="on" data-m="free">Stop &amp; go</button><button data-m="pomo">Pomodoro</button></div></div>
+    <div class="pset" id="pset">
+     <label>Focus (min)<input type="number" id="pf" min="1" max="180" value="25"></label>
+     <label>Break (min)<input type="number" id="pb" min="1" max="60" value="5"></label>
+     <label>Long break<input type="number" id="pl" min="1" max="90" value="15"></label>
+     <label>Rounds<input type="number" id="pr" min="1" max="12" value="4"></label>
+    </div>
+    <div class="ringbox">
+     <svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="130" fill="none" stroke="var(--hi)" stroke-width="10"/>
+      <circle id="arc" cx="150" cy="150" r="130" fill="none" stroke="var(--sc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="816.8" stroke-dashoffset="816.8" style="filter:drop-shadow(0 0 8px var(--sc))"/></svg>
+     <div class="t"><div class="clock" id="clock">00:00:00</div><div class="sub" id="phase">Ready</div></div>
+    </div>
+    <div class="chips" id="subj"></div>
+    <button class="go" id="go">Start studying</button>
+    <label class="sub" style="flex-direction:row;display:flex;gap:8px;align-items:center;margin-top:12px;justify-content:center"><input type="checkbox" id="fast"> Demo only: run the clock 60× faster</label>
+   </div>
+   <div class="grid" style="align-content:start">
+    <div class="card row"><div class="mini" id="ring"><b id="rtxt">0h</b></div><div><h3 style="margin:0">Today</h3><div class="sub" id="gtxt"></div><div class="sub">Manual logs count in your own stats only.</div></div></div>
+    <div class="card"><h3>Questions today</h3><div class="qb"><button id="qm" aria-label="Fewer">−</button><b style="font-size:24px" id="qn">32</b><span class="sub" id="qt2"></span><button id="qp" aria-label="More">+</button></div><div class="bar"><i id="qbar"></i></div></div>
+    <div class="card"><h3>This week</h3><div class="bars" id="wk2" style="height:130px"></div></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="board">
+  <div class="card">
+   <div class="row"><div class="seg"><div id="bt"><button class="on" data-t="g">Global</button><button data-t="grp">Groups</button></div></div><span class="sp"></span><span class="sub" id="nlive"></span></div>
+   <div class="tabs" id="btabs"><button class="chip on" data-p="d">Today</button><button class="chip" data-p="w">This week</button><button class="chip" data-p="m">This month</button></div>
+   <div id="blist"></div>
+   <p class="sub" id="bnote" style="margin:14px 4px 0"></p>
+  </div>
+ </section>
+
+ <section class="view" id="profile"></section>
+
+ <section class="view" id="guide"><div class="grid"><div><h2 style="margin:0 0 4px;font-size:24px">How to use Grindhouse</h2><div class="sub">Everything you need, from your first session to groups and stats. Tap a topic to open it.</div><div class="qs3"><div><b>1</b><span>Pick a subject</span><small>Physics, Chemistry, Maths or Mock Test</small></div><div><b>2</b><span>Start the timer</span><small>It keeps running if you close the tab</small></div><div><b>3</b><span>Stop and save</span><small>Your hours land on the leaderboard</small></div></div></div>
+  <div class="card gd">
+   <details open><summary>Start a study session</summary><p>Open Focus, pick a subject (Physics, Chemistry, Maths or Mock Test), and press Start. Press Stop and save when you finish. Only time from the live timer counts toward Today and the leaderboard. The timer keeps running if you close the tab or lock your phone.</p></details>
+   <details><summary>Pomodoro mode</summary><p>Switch to Pomodoro and set your own focus, break and long-break minutes and number of rounds. Break time is not counted as study time. Change the settings before you start, not during a session.</p></details>
+   <details><summary>The 5-hour rule</summary><p>A session that runs past 5 hours is deleted and none of it is counted, so a forgotten timer can’t fake hours. You’ll see a notice next time you open the app. Time you add by hand counts in your own stats only, never on the leaderboard.</p></details>
+   <details><summary>Leaderboard</summary><p>Global is one list ranked by hours, for today, this week or this month. A blinking green dot means that person is studying right now. Tap a name to see their profile. Tap your own avatar to manage your account.</p></details>
+   <details><summary>Groups and chat</summary><p>Groups are optional, private, and limited to 25 people. You can be in one group at a time. Join with an invite code, or accept an invite an admin sends to your username. The Groups tab shows who is studying or idle, and you can nudge idle friends. Open the chat from the sidebar. It opens on the right, makes room for itself, and stays open while you use the rest of the app. Chat is switched off while your timer is running so it can’t distract you, and it closes by itself when you start studying. Admins can invite by username, share the code, and manage the group.</p></details>
+   <details><summary>Target and goals</summary><p>Choose your exam (JEE Main or Advanced, any year, or a custom date), your daily study hours and your daily question target. The countdown turns amber under 100 days and red under 30. Your study day resets at 3 AM, so late-night sessions count for the day you started.</p></details>
+   <details><summary>Sidebar, theme and usernames</summary><p>Use the menu button at the top of the sidebar to expand or collapse it. The theme button switches between dark and light. Your username is unique and can’t be changed later, but your display name and picture can.</p></details>
+   <details><summary>Reading the Stats page</summary><p>Streak counts consecutive days you studied. Consistency is the number of days you studied in the last 30. Average and longest session come from your live timer sessions, and questions per hour divides the questions you logged by your study time. The weekly bars show hours per day, the donut splits your time by subject, and the 12-week heatmap gets greener the more you studied that day.</p></details>
+   <details><summary>Questions counter and daily goals</summary><p>Use + and − on the Focus page to log questions as you solve them. The bar fills toward your daily target, which defaults to 50 and can be changed in Target and goals. The Today ring fills toward your daily hour goal, so you can see at a glance how far you are.</p></details>
+   <details><summary>Switching devices</summary><p>Your timer lives on the server, not in your browser. Start on your laptop, switch to your phone, and the same session is still running. Stop it from whichever device is in your hand. You can also install Grindhouse on your phone’s home screen so it opens like an app.</p></details>
+   <details><summary>What other people can see</summary><p>Everyone can see your display name, picture, username and your hours on the leaderboard. Your subject breakdown, question counts and personal stats stay private. Groups are private too: only members see each other’s live status, and only group members can read the chat.</p></details>
+   <details><summary>Study tips</summary><p>Pick one subject per session so your breakdown stays honest. Use Pomodoro for theory and reading, and long Stop and go sessions for problem solving. Log mock tests with the Mock Test subject so you can see how much of your week goes to them. Set an hour goal you can hit most days, then raise it slowly.</p></details>
+   <details><summary>Troubleshooting</summary><p>Chat won’t open? It is disabled while your timer is running. Can’t change subject or Pomodoro times? Stop the timer first. A session disappeared? It ran past 5 hours. Can’t invite someone? They are already in a group, or the username doesn’t exist. Hours missing from the leaderboard? Only live timer time counts.</p></details>
+  </div></div></section>
+
+ <section class="view" id="stats">
+  <div class="grid">
+   <div class="kpis" id="kpis"></div>
+   <div class="grid g2">
+    <div class="card"><h3>This week (hours)</h3><div class="bars" id="wk"></div></div>
+    <div class="card"><h3>Where your time went</h3><div class="row" style="flex-wrap:wrap"><div class="donut" id="dn"></div><div class="leg" id="lg"></div></div></div>
+   </div>
+   <div class="card"><h3>Last 12 weeks</h3><div class="heat" id="ht"></div></div>
+  </div>
+ </section>
+</main>
+
+<dialog id="dlg">
+ <b style="font-size:16px">Target &amp; goals</b>
+ <div class="sub">Dates are placeholders until officially announced. Edit the date if you know it.</div>
+ <label>Exam<select id="ex"></select></label>
+ <label>Exam date<input type="date" id="exd"></label>
+ <label>Daily study goal (hours)<input type="number" id="gh" min="1" max="16" value="8"></label>
+ <label>Daily question target<input type="number" id="gq" min="1" max="300" value="50"></label>
+ <div class="row" style="margin-top:18px"><span class="sp"></span><button class="ibtn" id="dc">Cancel</button><button class="pbtn" id="ds">Save</button></div>
+</dialog>
+<dialog id="clk"><div class="cl"><div class="cln" id="cln"><b style="padding:4px 12px 10px">Account</b><button class="on" data-c="p">Profile</button><button data-c="s">Security</button><button data-c="d">Devices</button><button data-c="a">Appearance</button><span class="sp"></span><button id="cx">Close</button></div><div class="clb" id="cbody"></div></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const IC={menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21h15"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',board:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',stats:'<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>'};
+$$('.rb[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24">${IC[b.dataset.i]}</svg>`));
+const SUB=[['Physics','#f43f5e'],['Chemistry','#f59e0b'],['Maths','#3b82f6'],['Mock Test','#8b5cf6']];
+/* name, username, hue, today, week, month, studying, in a group */
+const U=[['Aarav','aarav_jee',215,7.2,41,152,1,1],['Ishita','ishi_phy',330,6.8,38,149,1,1],['Kabir','kabir_mathz',35,6.1,44,171,0,1],['Riya','riya_pcm',270,5.9,36,140,1,0],['Dev','dev_ranker',150,5.2,33,128,0,1],['Meera','meera_chem',190,4.8,30,119,0,1],['Rohan','rohan_iit',10,4.1,29,102,1,0],['Sana','sana_study',300,3.6,25,95,0,0]];
+const GR=[['IIT Grinders',12,61.4],['Physics Squad',8,38.9],['Late Night Maths',6,21.7]];
+const EX=[['JEE Main 2027 (January)','2027-01-21'],['JEE Main 2027 (April)','2027-04-01'],['JEE Advanced 2027','2027-05-17'],['JEE Main 2028 (January)','2028-01-21'],['JEE Advanced 2028','2028-05-14'],['Custom date','2027-01-21']];
+let sub=0,mode='free',run=false,t=0,base=[3.4,19.5,71],q=32,timer=null,goal=8,qt=50,ex=0,exDate='2027-01-21',inG=true,adm=true,lastPh='',per='d',bt='g',cfg={f:25,b:5,l:15,r:4},ME={h:35};
+const T0=Date.now(),f2=n=>String(n).padStart(2,'0'),fmt=s=>f2(s/3600|0)+':'+f2(s%3600/60|0)+':'+f2(s%60),fm=s=>f2(s/60|0)+':'+f2(s%60),hh=h=>h.toFixed(1)+' h';
+const av=(h,n,s)=>`<span class="av" style="width:${s}px;height:${s}px;font-size:${s*.42}px;background:hsl(${h} 50% 36%)">${n[0]}</span>`;
+const meU=()=>['You','your_username',ME.h,0,0,0,run?1:0,1];
+const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('on'),2200)};
+function phases(){const a=[];for(let i=1;i<=cfg.r;i++){a.push([cfg.f*60,1]);a.push([(i<cfg.r?cfg.b:cfg.l)*60,0])}return a}
+function pst(s){const P=phases(),c0=P.reduce((x,p)=>x+p[0],0);let c=s%c0;for(const p of P){if(c<p[0])return{rem:p[0]-c,dur:p[0],foc:p[1]};c-=p[0]}return{rem:0,dur:1,foc:1}}
+function focSecs(s){const P=phases(),c0=P.reduce((x,p)=>x+p[0],0),fc=P.reduce((x,p)=>x+(p[1]?p[0]:0),0);let c=s%c0,n=Math.floor(s/c0)*fc;for(const p of P){if(c<=0)break;const u=Math.min(c,p[0]);if(p[1])n+=u;c-=u}return n}
+const counted=()=>mode==='pomo'?focSecs(t):t;
+function show(v){$$('.rb[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='board')board()}
+$$('.rb[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+const goHome=()=>show('timer');$('#home').onclick=goHome;$('#home').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}};
+const chatOpen=o=>{$('#chatp').classList.toggle('on',o);$('#chatp').inert=!o;document.body.classList.toggle('chat',o);$('#gbtn').classList.toggle('on',o)};
+function openChat(){if(run){toast('Chat can’t open while you’re studying. Stop the timer first.');const b=$('#gbtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}chatOpen(true)}
+$('#gbtn').onclick=()=>$('#chatp').classList.contains('on')?chatOpen(false):openChat();$('#gx').onclick=$('#gx2').onclick=()=>chatOpen(false);
+$$('.gd summary').forEach(s=>s.addEventListener('click',e=>{e.preventDefault();const d=s.parentNode,p=d.querySelector('p');
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){d.open=!d.open;return}
+ p.style.overflow='hidden';
+ if(d.open){p.animate([{height:p.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>{d.open=false;p.style.overflow=''}}
+ else{d.open=true;const h=p.offsetHeight;p.animate([{height:'0px',opacity:0},{height:h+'px',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>{p.style.overflow=''}}}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')chatOpen(false)});
+$('#tg').onclick=()=>{const o=!$('#rail').classList.contains('open');$('#rail').classList.toggle('open',o);document.body.classList.toggle('open',o);$('#tg').setAttribute('aria-label',o?'Collapse sidebar':'Expand sidebar')};
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('gh-theme',t)}catch(e){}}
+$('#thm').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+/* timer */
+function chips(){$('#subj').innerHTML=SUB.map((s,i)=>`<button class="chip${i===sub?' on':''}" style="--c:${s[1]}" data-i="${i}"><i></i>${s[0]}</button>`).join('');$('#tcard').parentNode.style.setProperty('--sc',SUB[sub][1]);document.documentElement.style.setProperty('--sc',SUB[sub][1]);
+ $$('#subj .chip').forEach(c=>c.onclick=()=>{if(run)return toast('Stop the timer to change subject');sub=+c.dataset.i;chips()})}
+$$('#mode button').forEach(b=>b.onclick=()=>{if(run)return toast('Stop the timer to switch mode');mode=b.dataset.m;$$('#mode button').forEach(x=>x.classList.toggle('on',x===b));$('#pset').classList.toggle('on',mode==='pomo');tick()});
+[['pf','f'],['pb','b'],['pl','l'],['pr','r']].forEach(([id,k])=>$('#'+id).onchange=e=>{if(run){e.target.value=cfg[k];return toast('Stop the timer to change Pomodoro times')}const v=Math.max(+e.target.min,Math.min(+e.target.max,Math.round(+e.target.value)||cfg[k]));e.target.value=v;cfg[k]=v;tick()});
+$('#go').onclick=()=>{
+ if(!run){run=true;t=0;lastPh='';chatOpen(false);$('#tcard').classList.add('running');$('#go').textContent='Stop and save';$('#go').classList.add('stop');timer=setInterval(()=>{t+=$('#fast').checked?60:1;if(t>=18000)return over();tick()},1000);tick();members()}
+ else{run=false;clearInterval(timer);const s=counted();base=base.map(x=>x+s/3600);toast('Saved '+fmt(s)+' of '+SUB[sub][0]);t=0;reset()}};
+function over(){run=false;clearInterval(timer);t=0;reset();const n=$('#notice');n.style.display='block';n.innerHTML='<b>Your last session was removed.</b> It ran past 5 hours, so none of it was counted. If you really studied, add it by hand from Stats. Manual logs count in your personal stats only.<br><button class="ibtn" id="nok" style="margin-top:8px">Got it</button>';$('#nok').onclick=()=>n.style.display='none'}
+function reset(){$('#tcard').classList.remove('running');$('#go').textContent='Start studying';$('#go').classList.remove('stop');tick();members()}
+function tick(){
+ let frac,txt,ph;
+ if(mode==='pomo'){const p=pst(t);frac=run?p.rem/p.dur:1;txt=fm(p.rem);ph=!run?'Ready: '+cfg.f+' min focus':p.foc?'Focus':'Break time';if(run&&lastPh&&ph!==lastPh)toast(p.foc?'Back to focus':'Break time, step away');lastPh=ph}
+ else{frac=(t%3600)/3600;txt=fmt(t);ph=run?'Studying '+SUB[sub][0]:'Ready'}
+ $('#clock').textContent=txt;$('#phase').textContent=ph;$('#arc').style.strokeDashoffset=816.8*(1-frac);
+ const d=base[0]+counted()/3600;$('#ring').style.background=`conic-gradient(var(--ink) ${Math.min(d/goal,1)*360}deg,var(--hi) 0)`;
+ $('#rtxt').textContent=d.toFixed(1)+'h';$('#gtxt').textContent=hh(d)+' of '+goal+' h goal';
+ $('#meb').innerHTML='<span class="ava">'+av(ME.h,'You',40)+(run?'<i class="dot" style="position:absolute;right:-1px;bottom:-1px;margin:0;border:2px solid var(--bg)"></i>':'')+'</span><span class="mt"><b>You</b><small>@your_username</small></span>';
+ if($('#board').classList.contains('on')&&t%5===0)board()}
+$('#qm').onclick=()=>{q=Math.max(0,q-1);qs()};$('#qp').onclick=()=>{q++;qs()};
+function qs(){$('#qn').textContent=q;$('#qt2').textContent='/ '+qt;$('#qbar').style.width=Math.min(q/qt*100,100)+'%'}
+/* quote: a name only when a real person said it */
+const QS=[['Showing up tired still counts. Do it again tomorrow.',''],['We are what we repeatedly do.','Will Durant'],['The rank you want is built in the hours nobody sees.',''],['It always seems impossible until it’s done.','Nelson Mandela'],['One more chapter beats one more excuse.','']];
+const qd=QS[Math.floor(Date.now()/864e5)%QS.length];$('#quote').textContent='“'+qd[0]+'”';$('#qby').textContent=qd[1]?'— '+qd[1]:'';
+function exUI(){const d=Math.max(0,Math.ceil((new Date(exDate+'T00:00')-new Date())/864e5));$('#days').textContent=d+' days';$('#days').style.color=d>100?'#22c55e':d>30?'#f59e0b':'#ef4444';$('#exname').textContent=EX[ex][0]}
+$('#ex').innerHTML=EX.map((e,i)=>`<option value="${i}">${e[0]}</option>`).join('');
+$('#ex').onchange=e=>{if(+e.target.value<5)$('#exd').value=EX[+e.target.value][1]};
+$('#exam').onclick=$('#sbtn').onclick=()=>{$('#ex').value=ex;$('#exd').value=exDate;$('#gh').value=goal;$('#gq').value=qt;$('#dlg').showModal()};
+$('#dc').onclick=()=>$('#dlg').close();
+$('#ds').onclick=()=>{ex=+$('#ex').value;exDate=$('#exd').value||exDate;goal=Math.max(1,+$('#gh').value||8);qt=Math.max(1,+$('#gq').value||50);$('#dlg').close();exUI();qs();tick();toast('Saved: '+EX[ex][0])};
+/* leaderboard: Global = one list by hours, green blink = studying. Groups = member status blocks */
+const ux={d:3,w:4,m:5},mi={d:0,w:1,m:2};
+function ranked(p){const r=U.map(u=>({u,k:u[ux[p]],l:u[6]}));r.push({u:meU(),k:base[mi[p]]+counted()/3600,l:run,me:1});return r.sort((a,b)=>b.k-a.k)}
+function board(){
+ const gl=bt==='g';$('#btabs').style.display=gl?'flex':'none';
+ $('#nlive').innerHTML=`<i class="dot"></i>${U.filter(u=>u[6]).length+(run?1:0)} studying now`;
+ $('#bnote').textContent=gl?'Ranked by live timer time. Manual logs never count. Tap anyone to see their profile.':'Groups are private. You can see members only in your own group.';
+ if(gl){$('#blist').className='lg2';$('#blist').innerHTML=ranked(per).map((r,i)=>`<button class="lrow${r.me?' you':''}" data-u="${r.u[1]}"><span class="rk">${i+1}</span>${av(r.u[2],r.u[0],38)}<div class="nm">${r.l?'<i class="dot"></i>':''}${r.u[0]}${r.me?' (you)':''}<small>@${r.u[1]}</small></div><span class="hrs">${hh(r.k)}</span></button>`).join('')}
+ else groups()}
+function groups(){
+ const el=Math.floor((Date.now()-T0)/1000),mm=U.map((u,i)=>({u,i})).filter(x=>x.u[7]);
+ const blk=(u,live,subj,sec,hours,s)=>`<div class="blk${live?' live':''}"><div class="row" ${u[1]?`data-u="${u[1]}" style="cursor:pointer"`:''}>${av(u[2],u[0],36)}<div class="nm">${u[0]}<small>@${u[1]}</small></div></div><div class="st">${live?`<i class="dot"></i>Studying ${SUB[subj][0]} · ${Math.floor(sec/60)} min`:`<i class="dot off"></i>Idle · ${s}`}</div><div class="row"><b>${hh(hours)}</b><span class="sub">today</span><span class="sp"></span>${live?'':`<button class="ibtn" data-n="${u[1]}">Nudge</button>`}</div></div>`;
+ const mine=inG?`<div class="row" style="margin-bottom:10px"><b>${$('#gname').textContent}</b><span class="sub">${mm.length+1} members · your group</span><span class="sp"></span><button class="ibtn" id="oc">Open chat</button></div><div class="blocks">`+mm.map(x=>blk(x.u,x.u[6],x.i%4,1200+x.i*2300+el,x.u[3],(x.u[1].length*7%50+5)+' min ago')).join('')+blk(meU(),run,sub,t,base[0]+counted()/3600,'not started')+`</div>`:`<div class="sub">You’re not in a group. Groups are optional.</div><button class="ibtn" id="oc" style="margin-top:8px">Join or create a group</button>`;
+ $('#blist').className='';$('#blist').innerHTML=mine+`<div class="row" style="margin:22px 0 8px"><b>Other groups today</b></div><div class="glist">`+GR.map((g,i)=>`<div class="lrow"><span class="rk">${i+1}</span><div class="nm">${g[0]}<small>${g[1]} members</small></div><span class="hrs">${hh(g[2])}</span></div>`).join('')+`</div>`}
+$('#blist').onclick=e=>{const n=e.target.dataset.n;if(n)return toast('Nudge sent to @'+n);if(e.target.id==='oc')return openChat();const b=e.target.closest('[data-u]');if(b)openProfile(b.dataset.u)};
+$$('#btabs .chip').forEach(c=>c.onclick=()=>{per=c.dataset.p;$$('#btabs .chip').forEach(x=>x.classList.toggle('on',x===c));board()});
+$$('#bt button').forEach(b=>b.onclick=()=>{bt=b.dataset.t;$$('#bt button').forEach(x=>x.classList.toggle('on',x===b));board()});
+setInterval(()=>{if($('#board').classList.contains('on')&&!run)board()},5000);
+/* profiles: others open a page, yours opens the Clerk-style account */
+function openProfile(un){
+ if(un==='your_username')return clerk('p',1);
+ const u=U.find(x=>x[1]===un),rk=ranked('w').findIndex(r=>r.u[1]===un)+1;
+ $('#profile').innerHTML=`<div class="grid"><button class="ibtn" id="pb2" style="justify-self:start">← Back</button>
+ <div class="card row" style="gap:16px;flex-wrap:wrap">${av(u[2],u[0],72)}<div><b style="font-size:22px">${u[0]}</b><div class="sub">@${u[1]}</div><div class="sub">${u[6]?'<i class="dot"></i>Studying now':'<i class="dot off"></i>Not studying'}</div></div><span class="sp"></span>${adm&&inG&&!u[7]?'<button class="pbtn" id="pinv">Invite to my group</button>':''}</div>
+ <div class="kpis">${[['Today',hh(u[3])],['This week',hh(u[4])],['This month',hh(u[5])],['Week rank','#'+rk],['Streak',(u[1].length*3%15+3)+' days'],['Avg session',(1+u[3]/5).toFixed(1)+' h']].map(k=>`<div class="card kpi"><b>${k[1]}</b><span class="sub">${k[0]}</span></div>`).join('')}</div>
+ <p class="sub">Profiles show hours only. Subject breakdown stays private.</p></div>`;
+ show('profile');$('#pb2').onclick=()=>show('board');const pi=$('#pinv');if(pi)pi.onclick=()=>toast('Invite sent to @'+un+'. It expires in 7 days.')}
+function clerk(tab,open){
+ if(open)$('#clk').showModal();$$('#cln [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===tab));
+ const B={p:`<b style="font-size:17px">Profile</b><div class="row">${av(ME.h,'You',60)}<div><b>Profile picture</b><div class="sub">Pick a colour or upload a photo.</div></div></div>
+ <div class="sw">${[35,0,150,215,270,330].map(h=>`<button data-h="${h}" class="${h===ME.h?'on':''}" aria-label="Colour ${h}">${av(h,'Y',34)}</button>`).join('')}</div><button class="ibtn" id="up" style="align-self:flex-start">Upload a photo</button>
+ <label>Username<input type="text" value="your_username" disabled></label><div class="sub">Usernames are unique and can’t be changed.</div>
+ <label>Display name<input type="text" value="You"></label><label>Email<input type="text" value="you@example.com" disabled></label>`,
+ s:`<b style="font-size:17px">Security</b><div class="row"><div style="flex:1"><b>Password</b><div class="sub">Last changed 3 months ago</div></div><button class="ibtn">Change</button></div><div class="row"><div style="flex:1"><b>Two-step verification</b><div class="sub">Add a second step when you sign in</div></div><button class="ibtn">Turn on</button></div>`,
+ a:`<b style="font-size:17px">Appearance</b><div class="sub">Choose how Grindhouse looks.</div><div class="seg" style="justify-content:flex-start"><div><button data-th="dark">Dark</button><button data-th="light">Light</button></div></div>`,
+ d:`<b style="font-size:17px">Devices</b><div><b>This device</b><div class="sub">Chrome on Windows, Pune. Active now</div></div><button class="ibtn" id="so" style="align-self:flex-start">Sign out</button>`};
+ $('#cbody').innerHTML=B[tab];$$('#cbody [data-th]').forEach(b=>{b.classList.toggle('on',b.dataset.th===(document.documentElement.dataset.theme||'dark'));b.onclick=()=>{setTheme(b.dataset.th);clerk('a')}});$$('#cbody [data-h]').forEach(b=>b.onclick=()=>{ME.h=+b.dataset.h;tick();members();clerk('p')});
+ const up=$('#up');if(up)up.onclick=()=>toast('Photo upload works in the real app');const so=$('#so');if(so)so.onclick=()=>toast('Signed out (demo)')}
+$$('#cln [data-c]').forEach(b=>b.onclick=()=>clerk(b.dataset.c));$('#cx').onclick=()=>$('#clk').close();$('#meb').onclick=()=>clerk('p',1);
+/* chat panel */
+const M=[['Aarav','Starting Physics PYQs, who’s in?'],['Ishita','Chemistry for me. 2 hours, no phone.'],['Kabir','Mock test at 9. Wish me luck.']];
+function msg(n,x,mine){const d=document.createElement('div');d.className='msg'+(mine?' mine':'');d.innerHTML=`<small>${n}</small>${x}<button aria-label="React">♡</button>`;$('#chat').appendChild(d);$('#chat').scrollTop=1e5}
+$('#chat').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.textContent=e.target.textContent==='♡'?'❤':'♡'};M.forEach(m=>msg(m[0],m[1]));
+function members(){$('#gin').classList.toggle('hid',!inG);$('#gjoin').classList.toggle('hid',inG);$('#admin').classList.toggle('hid',!adm);if(!inG)return;
+ const mm=U.filter(u=>u[7]).slice(0,4);$('#gcount').textContent=(mm.length+1)+' / 25';
+ $('#mem').innerHTML=mm.map(u=>`<div class="mr">${av(u[2],u[0],30)}<div class="nm" data-u="${u[1]}">${u[6]?'<i class="dot"></i>':''}${u[0]}<small>@${u[1]}</small></div></div>`).join('')+`<div class="mr">${av(ME.h,'You',30)}<div class="nm" data-u="your_username">${run?'<i class="dot"></i>':''}You<small>@your_username</small></div></div>`}
+$('#mem').onclick=e=>{const u=e.target.closest('[data-u]');if(u)openProfile(u.dataset.u)};
+$('#sf').onsubmit=e=>{e.preventDefault();const v=$('#mi').value.trim();if(!v)return;msg('You',v,1);$('#mi').value='';setTimeout(()=>msg('Aarav','Nice. Keep going.'),1200)};
+$('#inv').onsubmit=e=>{e.preventDefault();const v=$('#iu').value.trim().toLowerCase(),m=$('#imsg');
+ m.textContent=!/^[a-z0-9_]{3,20}$/.test(v)?'Usernames use lowercase letters, numbers and underscores, 3 to 20 characters.':(v==='riya_pcm'||v==='rohan_iit')?'@'+v+' is already in a group, so they can’t be invited.':'Invite sent to @'+v+'. It expires in 7 days.';$('#iu').value=''};
+$('#leave').onclick=()=>{inG=false;members();board();toast('You left the group')};
+$('#jf').onsubmit=e=>{e.preventDefault();const c=$('#jc').value.trim().toUpperCase();if(c==='GH-7K2Q'){inG=true;adm=true;$('#gname').textContent='Kota Night Owls';$('#gcode').textContent=c;members();board();toast('Joined Kota Night Owls')}else $('#jmsg').textContent='No group matches that code. Check it and try again.';$('#jc').value=''};
+$('#mk').onclick=()=>{inG=true;adm=true;$('#gname').textContent='My study group';$('#gcode').textContent='GH-'+Math.random().toString(36).slice(2,6).toUpperCase();members();board();toast('Group created. You’re the admin')};
+/* stats */
+function stats(){
+ const K=[['12 days','Current streak'],['26 / 30','Consistency'],['1h 42m','Average session'],['3h 55m','Longest session'],['11.4','Questions per hour'],['#14','Rank this week']];
+ $('#kpis').innerHTML=K.map(k=>`<div class="card kpi"><b>${k[0]}</b><span class="sub">${k[1]}</span></div>`).join('');
+ const W=[4.1,5.5,3.2,6.8,5.0,7.4,3.4],D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ $('#wk').innerHTML=W.map((h,i)=>`<div><span>${h}</span><i style="height:${h/8*100}%"></i>${D[i]}</div>`).join('');
+ const P=[38,27,29,6];let a=0;$('#dn').style.background='conic-gradient('+P.map((p,i)=>{const s=`${SUB[i][1]} ${a}% ${a+p}%`;a+=p;return s}).join(',')+')';
+ $('#lg').innerHTML=SUB.map((s,i)=>`<div><i style="background:${s[1]}"></i>${s[0]} ${P[i]}%</div>`).join('');
+ $('#wk2').innerHTML=$('#wk').innerHTML;let h='';for(let i=0;i<84;i++)h+=`<i style="--l:${[0,18,38,62,90][(i*37+i%5*11)%5]}%"></i>`;$('#ht').innerHTML=h}
+try{setTheme(localStorage.getItem('gh-theme')||'dark')}catch(e){setTheme('dark')}
+chatOpen(false);chips();qs();stats();exUI();members();tick();
+</script>
+</body>
+</html>

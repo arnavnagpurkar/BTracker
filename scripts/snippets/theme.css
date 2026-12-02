@@ -58,3 +58,57 @@ h1{background:linear-gradient(90deg,var(--text) 45%,var(--accent));-webkit-backg
 a.tool{text-decoration:none;display:flex}
 @media (prefers-reduced-motion:reduce){.card:hover{transform:none}}
 #userSlot{width:34px;height:34px;flex:none}
+
+/* Remove Study log completely from BTracker */
+a[href="#/study"],
+a[data-sk="study"],
+[data-view="study"] {
+  display: none !important;
+}
+
+/* Distinctive, appealing Grindhouse topbar button */
+.gh-topbar-link {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px 5px 10px !important;
+  margin-right: 6px;
+  border-radius: 999px !important;
+  text-decoration: none !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  letter-spacing: -0.01em;
+  background: linear-gradient(135deg, rgba(244,63,94,.18), rgba(245,158,11,.15)) !important;
+  border: 1px solid rgba(244,63,94,.38) !important;
+  color: #fff !important;
+  box-shadow: 0 0 16px -2px rgba(244,63,94,.35), inset 0 1px 0 rgba(255,255,255,.2);
+  transition: all .2s cubic-bezier(.2,.8,.2,1) !important;
+  cursor: pointer !important;
+}
+
+.gh-topbar-link:hover {
+  background: linear-gradient(135deg, rgba(244,63,94,.35), rgba(245,158,11,.3)) !important;
+  border-color: rgba(244,63,94,.7) !important;
+  box-shadow: 0 0 24px rgba(244,63,94,.55), 0 4px 14px rgba(0,0,0,.45) !important;
+  transform: translateY(-1px);
+}
+
+.gh-topbar-link .gh-flame {
+  display: inline-block;
+  font-size: 14px;
+  filter: drop-shadow(0 0 6px #f43f5e);
+  animation: gh-flame-pulse 2s infinite ease-in-out;
+}
+
+@keyframes gh-flame-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px #f43f5e); }
+  50% { transform: scale(1.15); filter: drop-shadow(0 0 10px #f59e0b); }
+}
+
+.gh-topbar-link .gh-label {
+  background: linear-gradient(90deg, #ffffff 40%, #fed7aa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

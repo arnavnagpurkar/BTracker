@@ -1,0 +1,274 @@
+import type { PomoConfig } from "./types";
+
+export const RESERVED_USERNAMES = new Set([
+  "admin",
+  "administrator",
+  "grindhouse",
+  "support",
+  "help",
+  "you",
+  "me",
+  "official",
+  "mod",
+  "moderator",
+  "root",
+  "api",
+  "system",
+  "null",
+  "undefined",
+  "bot",
+  "app",
+  "staff",
+]);
+
+export const CAP_SECONDS = 18000; // 5 hours in seconds
+export const CAP_NOTICE_BODY =
+  "Your last session ran past 5 hours, so it was removed and none of it was counted.";
+
+export const MAX_GROUP_MEMBERS = 25;
+export const INVITE_EXPIRY_DAYS = 7;
+
+export const DEFAULT_POMO_CONFIG: PomoConfig = {
+  f: 25,
+  b: 5,
+  l: 15,
+  r: 4,
+};
+
+export const SUBJECT_NAMES = ["Physics", "Chemistry", "Maths", "Mock Test"] as const;
+
+export function isValidSubject(s: unknown): s is number {
+  return typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 3;
+}
+
+export function validateUsername(username: unknown): { valid: boolean; error?: string } {
+  if (typeof username !== "string") {
+    return { valid: false, error: "Username must be a string." };
+  }
+  const trimmed = username.trim();
+  if (RESERVED_USERNAMES.has(trimmed.toLowerCase())) {
+    return { valid: false, error: "This username is reserved." };
+  }
+  if (trimmed.length < 3) {
+    return { valid: false, error: "Username must be at least 3 characters." };
+  }
+  if (trimmed.length > 20) {
+    return { valid: false, error: "Username must be at most 20 characters." };
+  }
+  if (/[A-Z]/.test(trimmed)) {
+    return { valid: false, error: "Username must use lowercase letters only." };
+  }
+  if (!/^[a-z0-9_]{3,20}$/.test(trimmed)) {
+    return { valid: false, error: "Username can only contain lowercase letters, numbers, and underscores." };
+  }
+  return { valid: true };
+}
+
+export function validateDisplayName(name: unknown): { valid: boolean; error?: string } {
+  if (typeof name !== "string") {
+    return { valid: false, error: "Display name must be a string." };
+  }
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 50) {
+    return { valid: false, error: "Display name must be between 1 and 50 characters." };
+  }
+  return { valid: true };
+}
+
+export function validateAvatarHue(hue: unknown): { valid: boolean; error?: string } {
+  if (typeof hue !== "number" || !Number.isInteger(hue) || hue < 0 || hue > 360) {
+    return { valid: false, error: "Avatar hue must be an integer between 0 and 360." };
+  }
+  return { valid: true };
+}
+
+export function validateGroupName(name: unknown): { valid: boolean; error?: string } {
+  if (typeof name !== "string") {
+    return { valid: false, error: "Group name must be a string." };
+  }
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed.length > 30) {
+    return { valid: false, error: "Group name must be between 2 and 30 characters." };
+  }
+  return { valid: true };
+}
+
+export function isInviteExpired(expiresAt: Date | string | number): boolean {
+  const expiryMs =
+    typeof expiresAt === "number"
+      ? expiresAt
+      : typeof expiresAt === "string"
+      ? new Date(expiresAt).getTime()
+      : expiresAt.getTime();
+  return expiryMs < Date.now();
+}
+
+/**
+ * Calculates study day as a UTC date string (YYYY-MM-DD).
+ * Rule: Study day resets at 3 AM fixed India time (UTC+5:30).
+ * Formula: (timestamp + 5h30m - 3h) as UTC date.
+ * Net offset: +2h30m = +9,000,000 ms.
+ */
+export function getStudyDay(dateInput?: Date | string | number): string {
+  const time =
+    dateInput === undefined
+      ? Date.now()
+      : typeof dateInput === "number"
+      ? dateInput
+      : typeof dateInput === "string"
+      ? new Date(dateInput).getTime()
+      : dateInput.getTime();
+
+  const shiftedMs = time + 2.5 * 3600 * 1000; // +2 hours 30 mins
+  const d = new Date(shiftedMs);
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getStudyDayDate(dateInput?: Date | string | number): Date {
+  return new Date(`${getStudyDay(dateInput)}T00:00:00.000Z`);
+}
+
+/**
+ * Computes period start and end study-day dates (inclusive) for leaderboard queries.
+ * 'd' -> current study day
+ * 'w' -> Monday of the current study-day week to current study day
+ * 'm' -> 1st day of the current study-day month to current study day
+ */
+export function getPeriodRange(
+  period: "d" | "w" | "m",
+  refDate?: Date | string | number
+): { period: "d" | "w" | "m"; start: string; end: string } {
+  const currentDayStr = getStudyDay(refDate);
+  const [year, month, day] = currentDayStr.split("-").map(Number);
+
+  if (period === "d") {
+    return { period, start: currentDayStr, end: currentDayStr };
+  }
+
+  if (period === "w") {
+    // Current study day as UTC Date
+    const d = new Date(Date.UTC(year, month - 1, day));
+    const dayOfWeek = d.getUTCDay(); // 0 is Sunday, 1 is Monday, ...
+    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const mondayMs = d.getTime() - daysSinceMonday * 86400000;
+    const mondayDate = new Date(mondayMs);
+    const mYear = mondayDate.getUTCFullYear();
+    const mMonth = String(mondayDate.getUTCMonth() + 1).padStart(2, "0");
+    const mDay = String(mondayDate.getUTCDate()).padStart(2, "0");
+    return { period, start: `${mYear}-${mMonth}-${mDay}`, end: currentDayStr };
+  }
+
+  // period === 'm'
+  const startOfMonthStr = `${year}-${String(month).padStart(2, "0")}-01`;
+  return { period, start: startOfMonthStr, end: currentDayStr };
+}
+
+function parseBoundedNumber(
+  val: unknown,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (val === undefined || val === null || val === "") return fallback;
+  const num = Number(val);
+  if (isNaN(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
+
+/**
+ * Normalizes Pomodoro settings within valid bounds:
+ * focus: 1-180 min (default 25)
+ * break: 1-60 min (default 5)
+ * long break: 1-90 min (default 15)
+ * rounds: 1-12 (default 4)
+ */
+export function normalizePomoConfig(input?: Partial<PomoConfig> | null): PomoConfig {
+  const f = parseBoundedNumber(input?.f, DEFAULT_POMO_CONFIG.f, 1, 180);
+  const b = parseBoundedNumber(input?.b, DEFAULT_POMO_CONFIG.b, 1, 60);
+  const l = parseBoundedNumber(input?.l, DEFAULT_POMO_CONFIG.l, 1, 90);
+  const r = parseBoundedNumber(input?.r, DEFAULT_POMO_CONFIG.r, 1, 12);
+  return { f, b, l, r };
+}
+
+/**
+ * Generates alternating focus / break phases in seconds.
+ * Each entry is [durationInSeconds, isFocus: 1 | 0].
+ */
+export function phases(cfg: PomoConfig): Array<[number, number]> {
+  const p: Array<[number, number]> = [];
+  for (let i = 1; i <= cfg.r; i++) {
+    p.push([cfg.f * 60, 1]);
+    p.push([(i < cfg.r ? cfg.b : cfg.l) * 60, 0]);
+  }
+  return p;
+}
+
+/**
+ * Computes current Pomodoro phase state for a given elapsed seconds.
+ */
+export function pst(
+  elapsedSeconds: number,
+  cfg: PomoConfig
+): { rem: number; dur: number; foc: number } {
+  const P = phases(cfg);
+  const cycleSeconds = P.reduce((acc, p) => acc + p[0], 0);
+  if (cycleSeconds <= 0) return { rem: 0, dur: 1, foc: 1 };
+
+  let current = elapsedSeconds % cycleSeconds;
+  for (const p of P) {
+    if (current < p[0]) {
+      return { rem: p[0] - current, dur: p[0], foc: p[1] };
+    }
+    current -= p[0];
+  }
+  return { rem: 0, dur: 1, foc: 1 };
+}
+
+/**
+ * Computes total focus (study) seconds in a Pomodoro session for a given elapsed seconds.
+ * Break time is excluded.
+ */
+export function focSecs(elapsedSeconds: number, cfg: PomoConfig): number {
+  if (elapsedSeconds <= 0) return 0;
+  const P = phases(cfg);
+  const cycleSeconds = P.reduce((acc, p) => acc + p[0], 0);
+  const cycleFocusSeconds = P.reduce((acc, p) => acc + (p[1] ? p[0] : 0), 0);
+  if (cycleSeconds <= 0) return 0;
+
+  const completedCycles = Math.floor(elapsedSeconds / cycleSeconds);
+  let remainder = elapsedSeconds % cycleSeconds;
+  let totalFocus = completedCycles * cycleFocusSeconds;
+
+  for (const p of P) {
+    if (remainder <= 0) break;
+    const used = Math.min(remainder, p[0]);
+    if (p[1]) totalFocus += used;
+    remainder -= used;
+  }
+  return totalFocus;
+}
+
+export function isCapExceeded(elapsedSeconds: number): boolean {
+  return elapsedSeconds >= CAP_SECONDS;
+}
+
+const INVITE_CHARSET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export function generateInviteCode(): string {
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    const idx = Math.floor(Math.random() * INVITE_CHARSET.length);
+    code += INVITE_CHARSET[idx];
+  }
+  return `GH-${code}`;
+}
+
+export function isValidInviteCode(code: unknown): boolean {
+  if (typeof code !== "string") return false;
+  const upper = code.trim().toUpperCase();
+  if (!/^GH-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/.test(upper)) return false;
+  return true;
+}
