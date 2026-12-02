@@ -4,6 +4,7 @@ import { requireAuthUser, jsonResponse, errorResponse } from "@/lib/gh/http";
 import { validateUsername } from "@/lib/gh/rules";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
+import { isDbConfigured } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,11 @@ export async function POST(req: NextRequest) {
   const validation = validateUsername(username);
   if (!validation.valid) {
     return errorResponse(validation.error || "Invalid username.", 400);
+  }
+
+  const databaseConfigured = isDbConfigured();
+  if (!databaseConfigured && process.env.NODE_ENV === "production") {
+    return errorResponse("Profile database is not configured.", 503);
   }
 
   // 1. Update username directly via Clerk Backend API using CLERK_SECRET_KEY.
@@ -35,9 +41,8 @@ export async function POST(req: NextRequest) {
   }
 
   // 2. Also ensure profile is created or updated in Grindhouse database
-  try {
-    const url = process.env.DATABASE_URL;
-    if (url && !url.includes("@host/")) {
+  if (databaseConfigured) {
+    try {
       await ensureSchema();
       const sql = db();
       await sql`
@@ -48,9 +53,10 @@ export async function POST(req: NextRequest) {
             display_name = coalesce(nullif(${body?.displayName || ""}, ''), gh_profiles.display_name),
             updated_at = now()
       `;
+    } catch (dbErr) {
+      console.warn("[api/gh/set-username] DB profile sync warning:", (dbErr as Error).message);
+      return errorResponse("Could not save your profile. Please try again.", 503);
     }
-  } catch (dbErr) {
-    console.warn("[api/gh/set-username] DB profile sync warning:", (dbErr as Error).message);
   }
 
   return jsonResponse({ ok: true, username });
