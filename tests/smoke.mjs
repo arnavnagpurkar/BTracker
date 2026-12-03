@@ -7,7 +7,7 @@ const U = new Proxy(function(){}, {
   get:(t,k)=> k===Symbol.toPrimitive ? ()=>"" : k==="length" ? 0 : k==="then" ? undefined : U,
   apply:()=>U, construct:()=>U, set:()=>true, has:()=>true });
 async function run({row, ls={}}){
-  const store={...ls}, puts=[], errors=[]; let srv={code:row?.code??null, version:row?.version??0};
+  const store={...ls}, puts=[], questionSyncs=[]; let srv={code:row?.code??null, version:row?.version??0};
   const timers=[];
   const win = new Proxy({__USER__:"u_test", addEventListener(){}, removeEventListener(){}, scrollTo(){}, innerHeight:800,
       localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}, location:{hash:"",origin:"http://x"}, parent:null}, {
@@ -20,14 +20,20 @@ async function run({row, ls={}}){
     console, Date, JSON, Math, Object, Array, Set, Map, Number, String, Promise, RegExp, Error, parseInt, parseFloat, isFinite, isNaN,
     btoa:s=>Buffer.from(s,"binary").toString("base64"), atob:s=>Buffer.from(s,"base64").toString("binary"),
     encodeURIComponent, decodeURIComponent, Intl, Symbol, structuredClone,
-    fetch: async (u,o={})=>{ if(!o.method) return {ok:true,status:200,json:async()=>({...srv})};
+    fetch: async (u,o={})=>{
+      if(u==="/api/gh/sync-overview") return {ok:true,status:200,json:async()=>({todayQuestions:0,history:{}})};
+      if(u==="/api/gh/questions" && o.method==="POST"){
+        const body=JSON.parse(o.body); questionSyncs.push(body);
+        return {ok:true,status:200,json:async()=>({n:body.n})};
+      }
+      if(!o.method) return {ok:true,status:200,json:async()=>({...srv})};
       const b=JSON.parse(o.body); puts.push(b);
       if(b.baseVersion!==srv.version) return {ok:false,status:409,json:async()=>({version:srv.version})};
       srv={code:b.code,version:srv.version+1}; return {ok:true,status:200,json:async()=>({version:srv.version})}; } };
   vm.createContext(ctx);
-  vm.runInContext(code + "\n;this.__x={S,CLOUD,makeCode,readCode,markDirty,metaObject,maybeShowUpdateNotice};", ctx, {filename:"tracker.js"});
+  vm.runInContext(code + "\n;this.__x={S,CLOUD,makeCode,readCode,markDirty,metaObject,maybeShowUpdateNotice,ovDayTotals};", ctx, {filename:"tracker.js"});
   for(let i=0;i<30;i++) await new Promise(r=>setImmediate(r));   // let async start() finish
-  return {ctx, x:ctx.__x, store, puts, timers, get srv(){return srv}};
+  return {ctx, x:ctx.__x, store, puts, questionSyncs, timers, get srv(){return srv}};
 }
 const ok=(c,m)=>{ console.log((c?"PASS":"FAIL")+"  "+m); if(!c) process.exitCode=1; };
 
@@ -40,6 +46,19 @@ r.x.S.d["P1A"]=[1,1,3]; r.x.markDirty();
 ok(r.x.CLOUD.pending && r.timers.some(([,ms])=>ms===8000), "a real edit schedules a cloud save");
 await r.x.CLOUD.flushNow();
 ok(r.puts.length===1 && r.srv.version===1 && r.x.CLOUD.state()==="synced", "real save code uploaded, version 0 -> 1");
+
+// B1: preserve BTracker's subject log while syncing its daily total as a max-merge
+const questionDay = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}-${String(new Date().getDate()).padStart(2,"0")}`;
+r.x.S.stat[questionDay] = {Physics:70,Chemistry:3};
+r.x.markDirty();
+await r.x.CLOUD.flushNow();
+await new Promise(resolve=>setImmediate(resolve));
+ok(r.questionSyncs.some(body=>body.n===73 && body.mergeMax===true), "BTracker daily subject totals sync to Grindhouse without additive duplication");
+ok(r.x.S.stat[questionDay].Physics===70 && r.x.S.stat[questionDay].Chemistry===3, "question sync leaves BTracker subject logs unchanged");
+r.ctx.window.__GH_SYNC__ = {currentStudyDay:questionDay,todayQuestions:13};
+ok(r.x.ovDayTotals(questionDay).q===73, "BTracker homepage uses the shared total instead of adding duplicate counts");
+r.ctx.window.__GH_SYNC__.todayQuestions = 80;
+ok(r.x.ovDayTotals(questionDay).q===80, "BTracker homepage reflects a higher Grindhouse count");
 
 // C: round-trip through the REAL readCode: everything saved comes back
 const back = r.x.readCode(r.srv.code);

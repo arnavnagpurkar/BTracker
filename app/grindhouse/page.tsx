@@ -53,6 +53,7 @@ export default function FocusPage() {
   const questionSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const questionSaveSequence = useRef(0);
   const questionSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const questionSavePending = useRef(false);
   const [weekDays, setWeekDays] = useState<Array<{ day: string; date: string; hours: number }>>([
     { day: "Mon", date: "", hours: 0 },
     { day: "Tue", date: "", hours: 0 },
@@ -211,6 +212,7 @@ export default function FocusPage() {
 
   const persistQuestionCount = (count: number, syncInput = true, delta?: number) => {
     const sequence = ++questionSaveSequence.current;
+    questionSavePending.current = true;
     const write = questionSaveQueue.current
       .then(async () => {
         const res = await fetch("/api/gh/questions", {
@@ -232,6 +234,9 @@ export default function FocusPage() {
           showToast(err instanceof Error ? err.message : "Could not save question count.");
           await fetchQuestions(false);
         }
+      })
+      .finally(() => {
+        if (sequence === questionSaveSequence.current) questionSavePending.current = false;
       });
     questionSaveQueue.current = write;
     return write;
@@ -259,9 +264,16 @@ export default function FocusPage() {
       fetchQuestions();
     });
     document.addEventListener("visibilitychange", onVisibility);
+    const questionRefresh = window.setInterval(() => {
+      const editingQuestions = document.activeElement?.getAttribute("aria-label") === "Questions today";
+      if (document.visibilityState === "visible" && !editingQuestions && !questionSaveTimer.current && !questionSavePending.current) {
+        fetchQuestions(false);
+      }
+    }, 15000);
     return () => {
       window.removeEventListener("focus", fetchStatus);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(questionRefresh);
       if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
     };
   }, []);

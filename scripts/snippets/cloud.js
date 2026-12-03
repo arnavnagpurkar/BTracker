@@ -7,7 +7,7 @@
 const UKEY = String(window.__USER__ || "anon");
 const CLOUD = {
   version:0, serverVersion:0, pending:false, blocked:false, busy:false, failing:false, booted:false,
-  timer:null, nag:null, lastSaved:null,
+  timer:null, nag:null, lastSaved:null, lastQuestionsSync:null,
   state(){ return this.blocked ? "paused" : this.failing ? "offline" : this.busy ? "saving" : this.pending ? "pending" : "synced"; },
   paint(){
     const d = document.getElementById("dirtyDot"); if(!d) return;
@@ -45,11 +45,12 @@ const CLOUD = {
     if(!this.booted || !this.pending || this.blocked || this.busy) return;
     clearTimeout(this.timer); this.timer = null;
     this.busy = true; this.pending = false; this.paint();
+    let saved = false;
     try{
       const code = makeCode();
       const r = await fetch("/api/state", {method:"PUT", headers:{"content-type":"application/json"},
         body:JSON.stringify({code, baseVersion:this.version}), keepalive: code.length < 60000});
-      if(r.ok){ this.version = (await r.json()).version; this.failing = false; this.lastSaved = new Date(); this.cleanup(); }
+      if(r.ok){ this.version = (await r.json()).version; this.failing = false; this.lastSaved = new Date(); this.cleanup(); saved = true; }
       else if(r.status === 409){
         const j = await r.json().catch(()=>({version:0}));
         this.pending = true;
@@ -58,7 +59,12 @@ const CLOUD = {
       else if(r.status === 401){ this.pending = true; this.failing = true; toast("Signed out — sign in again to keep saving"); }
       else { this.pending = true; this.failing = true; }
     }catch(e){ this.pending = true; this.failing = true; }
-    finally{ this.busy = false; this.paint(); if(this.pending && !this.blocked && !this.timer) this.arm(this.failing ? 15000 : 1000); }
+    finally{
+      this.busy = false;
+      this.paint();
+      if(saved && !this.pending) this.syncGrindhouse();
+      if(this.pending && !this.blocked && !this.timer) this.arm(this.failing ? 15000 : 1000);
+    }
   },
   retryScreen(){
     return new Promise(res=>{
@@ -92,14 +98,28 @@ const CLOUD = {
   },
   async syncGrindhouse(){
     try {
+      if(!this.pending && !this.busy && !this.blocked){
+        const studyDay = todayKey();
+        const n = Math.min(9999, Object.values(S.stat[studyDay] || {}).reduce((a,b)=>a+b,0));
+        const syncKey = studyDay + ":" + n;
+        if(this.lastQuestionsSync !== syncKey){
+          const questionResponse = await fetch("/api/gh/questions", {
+            method:"POST",
+            headers:{"content-type":"application/json"},
+            body:JSON.stringify({n, mergeMax:true})
+          });
+          if(questionResponse.ok) this.lastQuestionsSync = syncKey;
+          else console.warn("[BTracker] Could not sync daily questions with Grindhouse:", questionResponse.status);
+        }
+      }
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         window.__GH_SYNC__ = await r.json();
         if ((location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov")) && typeof viewOverview === "function") {
           viewOverview();
         }
-      }
-    } catch(e) {}
+      } else console.warn("[BTracker] Could not refresh Grindhouse overview:", r.status);
+    } catch(e) { console.warn("[BTracker] Grindhouse sync failed:", e); }
   },
   conflict(){
     if(!veil.hidden) return;

@@ -58,7 +58,8 @@ export async function POST(req: NextRequest) {
     typeof body?.delta === "number" &&
     Number.isSafeInteger(body.delta) &&
     Math.abs(body.delta) <= 9999;
-  if (!hasCount && !hasDelta) {
+  const mergeMax = body?.mergeMax === true;
+  if ((!hasCount && !hasDelta) || (mergeMax && !hasCount)) {
     return errorResponse("Invalid question payload. Provide a count or delta between 0 and 9999.", 400);
   }
 
@@ -70,7 +71,15 @@ export async function POST(req: NextRequest) {
     try {
       await ensureSchema();
       const sql = db();
-      const rows = hasCount
+      const rows = hasCount && mergeMax
+        ? await sql`
+            insert into gh_questions (user_id, study_day, n)
+            values (${userId}, ${studyDay}, ${body.n})
+            on conflict (user_id, study_day)
+            do update set n = greatest(gh_questions.n, excluded.n)
+            returning n
+          `
+        : hasCount
         ? await sql`
             insert into gh_questions (user_id, study_day, n)
             values (${userId}, ${studyDay}, ${body.n})
@@ -97,7 +106,9 @@ export async function POST(req: NextRequest) {
 
   const store = getDevStore();
   const currentN = store.questions.get(`${userId}:${studyDay}`) ?? 0;
-  const targetN = hasCount
+  const targetN = hasCount && mergeMax
+    ? Math.max(currentN, body.n)
+    : hasCount
     ? body.n
     : Math.min(9999, Math.max(0, currentN + body.delta));
   store.questions.set(`${userId}:${studyDay}`, targetN);

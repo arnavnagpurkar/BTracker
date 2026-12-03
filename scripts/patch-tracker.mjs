@@ -78,6 +78,12 @@ edit("home text",
 edit("ovDayTotals sync with Grindhouse",
   'function ovDayTotals(k){\n  const min = S.log.filter(l=>dayKey(new Date(l[0]*60000))===k).reduce((a,l)=>a+l[1],0);\n  const q = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);\n  return {min, q};\n}',
   'function ovDayTotals(k){\n  let min = S.log.filter(l=>dayKey(new Date(l[0]*60000))===k).reduce((a,l)=>a+l[1],0);\n  let q = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);\n  if(window.__GH_SYNC__){\n    const gh = window.__GH_SYNC__;\n    if(k === todayKey() || k === gh.currentStudyDay){\n      min += (gh.todayMinutes || 0);\n      q += (gh.todayQuestions || 0);\n    } else if(gh.history && gh.history[k]){\n      min += (gh.history[k].min || 0);\n      q += (gh.history[k].q || 0);\n    }\n  }\n  return {min, q};\n}');
+edit("avoid double-counting Grindhouse questions",
+  'q += (gh.todayQuestions || 0);',
+  'q = Math.max(q, gh.todayQuestions || 0);');
+edit("avoid double-counting historical questions",
+  'q += (gh.history[k].q || 0);',
+  'q = Math.max(q, gh.history[k].q || 0);');
 
 edit("ovStreak sync with Grindhouse",
   'while(active(dayKey(d)) && guard++ < 3650){ n++; d.setDate(d.getDate()-1); }\n  return n;',
