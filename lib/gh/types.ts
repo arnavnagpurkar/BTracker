@@ -52,5 +52,6 @@ export interface LeaderboardRow {
   avatarUrl: string | null;
   seconds: number;
   live: boolean;
+  liveFocus: boolean;
   isMe: boolean;
 }

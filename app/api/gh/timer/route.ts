@@ -10,6 +10,7 @@ import {
   focSecs,
   isCapExceeded,
   CAP_NOTICE_BODY,
+  toDateKey,
 } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured, ensureDevProfile } from "@/lib/gh/devStore";
 
@@ -99,8 +100,8 @@ export async function GET() {
         group by study_day
       `;
       for (const row of savedWeekRows) {
-        const dStr = String(row.study_day).slice(0, 10);
-        daySecondsMap.set(dStr, Number(row.total || 0));
+        const dateKey = toDateKey(row.study_day);
+        if (dateKey) daySecondsMap.set(dateKey, Number(row.total || 0));
       }
       todaySeconds = daySecondsMap.get(currentDay) || 0;
 

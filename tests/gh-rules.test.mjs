@@ -8,6 +8,7 @@ const {
   validateDisplayName,
   validateAvatarHue,
   getStudyDay,
+  toDateKey,
   getPeriodRange,
   getDaysUntilDate,
   isValidISODate,
@@ -124,6 +125,14 @@ test("getPeriodRange: returns correct ranges for day, week, month", () => {
   const monWeek = getPeriodRange("w", refMon);
   assert.equal(monWeek.start, "2026-11-23");
   assert.equal(monWeek.end, "2026-11-23");
+});
+
+test("toDateKey: normalizes database date values", () => {
+  assert.equal(toDateKey("2026-12-03"), "2026-12-03");
+  assert.equal(toDateKey("2026-12-03T00:00:00.000Z"), "2026-12-03");
+  assert.equal(toDateKey(new Date(2026, 11, 3)), "2026-12-03");
+  assert.equal(toDateKey("not-a-date"), "");
+  assert.equal(toDateKey(new Date("invalid")), "");
 });
 
 test("exam date helpers reject invalid dates and return a non-negative countdown", () => {

@@ -407,25 +407,6 @@ export default function GrindhouseShell({ children }: ShellProps) {
           <span>Analysis</span>
         </Link>
 
-        <Link
-          href="/grindhouse/guide"
-          prefetch={true}
-          className={`rb ${pathname === "/grindhouse/guide" ? "on" : ""}`}
-          aria-label="Grindhouse manual"
-        >
-          <svg viewBox="0 0 24 24">
-            <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21h15" />
-          </svg>
-          <span>Manual</span>
-        </Link>
-
-        <Link href="/" className="rb" aria-label="Back to BTracker">
-          <svg viewBox="0 0 24 24">
-            <path d="M15 18l-6-6 6-6M9 12h12M3 4v16" />
-          </svg>
-          <span>BTracker</span>
-        </Link>
-
         <button
           className={`rb ${chatOpen ? "on" : ""}`}
           onClick={handleOpenChat}
@@ -451,6 +432,18 @@ export default function GrindhouseShell({ children }: ShellProps) {
           <span>Target</span>
         </button>
 
+        <Link
+          href="/grindhouse/guide"
+          prefetch={true}
+          className={`rb ${pathname === "/grindhouse/guide" ? "on" : ""}`}
+          aria-label="Grindhouse manual"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21h15" />
+          </svg>
+          <span>Manual</span>
+        </Link>
+
         <button className="rb" id="thm" onClick={toggleTheme} aria-label="Switch light or dark">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
@@ -458,6 +451,13 @@ export default function GrindhouseShell({ children }: ShellProps) {
           </svg>
           <span>Theme</span>
         </button>
+
+        <Link href="/" className="rb" aria-label="Back to BTracker">
+          <svg viewBox="0 0 24 24">
+            <path d="M15 18l-6-6 6-6M9 12h12M3 4v16" />
+          </svg>
+          <span>BTracker</span>
+        </Link>
 
         <div className="sp" />
 

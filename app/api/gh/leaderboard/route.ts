@@ -7,6 +7,8 @@ import {
   getPeriodRange,
   isCapExceeded,
   focSecs,
+  pst,
+  toDateKey,
   CAP_NOTICE_BODY,
 } from "@/lib/gh/rules";
 import type { LeaderboardRow } from "@/lib/gh/types";
@@ -107,6 +109,7 @@ export async function GET(req: NextRequest) {
   `;
 
   const liveUsers = new Set<string>();
+  const liveFocusUsers = new Set<string>();
 
   for (const s of runningSessions) {
     const startedMs = new Date(s.started_at).getTime();
@@ -126,8 +129,10 @@ export async function GET(req: NextRequest) {
     } else {
       liveUsers.add(s.user_id);
       // If the running session's study_day falls within period range, add live focus time
-      const sessionDay = s.study_day ? String(s.study_day).slice(0, 10) : "";
+      const sessionDay = toDateKey(s.study_day);
       if (sessionDay >= range.start && sessionDay <= range.end) {
+        const inFocus = s.mode !== "pomo" || !s.pomo || pst(elapsedSecs, s.pomo).foc === 1;
+        if (inFocus) liveFocusUsers.add(s.user_id);
         const liveSeconds = Math.floor(
           s.mode === "pomo" && s.pomo
             ? focSecs(elapsedSecs, s.pomo)
@@ -152,6 +157,7 @@ export async function GET(req: NextRequest) {
       avatarUrl: p.avatar_url ?? null,
       seconds,
       live,
+      liveFocus: liveFocusUsers.has(p.user_id),
       isMe,
     };
   });
@@ -182,6 +188,7 @@ export async function GET(req: NextRequest) {
   const store = getDevStore();
   const secondsByUser = new Map<string, number>();
   const liveUsers = new Set<string>();
+  const liveFocusUsers = new Set<string>();
 
   for (const s of store.sessions) {
     if (s.status === "saved" && s.studyDay >= range.start && s.studyDay <= range.end) {
@@ -194,6 +201,8 @@ export async function GET(req: NextRequest) {
       } else {
         liveUsers.add(s.userId);
         if (s.studyDay >= range.start && s.studyDay <= range.end) {
+          const inFocus = s.mode !== "pomo" || !s.pomo || pst(elapsedSecs, s.pomo).foc === 1;
+          if (inFocus) liveFocusUsers.add(s.userId);
           const liveSecs = Math.floor(
             s.mode === "pomo" && s.pomo ? focSecs(elapsedSecs, s.pomo) : elapsedSecs
           );
@@ -210,6 +219,7 @@ export async function GET(req: NextRequest) {
     avatarUrl: p.avatarUrl ?? null,
     seconds: secondsByUser.get(p.userId) || 0,
     live: liveUsers.has(p.userId),
+    liveFocus: liveFocusUsers.has(p.userId),
     isMe: p.userId === currentUserId,
   }));
 

@@ -8,7 +8,7 @@ import Avatar from "@/components/gh/Avatar";
 import { SUBJECT_NAMES } from "@/lib/gh/rules";
 import type { LeaderboardRow } from "@/lib/gh/types";
 
-const hh = (s: number) => `${(s / 3600).toFixed(1)} h`;
+const hh = (s: number, live = false) => `${(s / 3600).toFixed(live ? 2 : 1)} h`;
 
 export default function LeaderboardPage() {
   const router = useRouter();
@@ -23,6 +23,8 @@ export default function LeaderboardPage() {
   const [tab, setTab] = useState<"g" | "grp">("g");
   const [period, setPeriod] = useState<"d" | "w" | "m">("d");
   const [globalRows, setGlobalRows] = useState<LeaderboardRow[]>(leaderboardCache["d"] || []);
+  const [boardUpdatedAt, setBoardUpdatedAt] = useState(() => Date.now());
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [toastMessage, setToastMessage] = useState("");
 
   // Modals
@@ -43,6 +45,7 @@ export default function LeaderboardPage() {
         const data = await res.json();
         const rows = data.rows || [];
         setGlobalRows(rows);
+        setBoardUpdatedAt(Date.now());
         setLeaderboardCache(period, rows);
       }
     } catch {}
@@ -62,9 +65,10 @@ export default function LeaderboardPage() {
     if (tab === "g") {
       if (leaderboardCache[period]) {
         setGlobalRows(leaderboardCache[period]);
+        setBoardUpdatedAt(Date.now());
       }
       fetchGlobalBoard();
-      const interval = setInterval(fetchGlobalBoard, 30000);
+      const interval = setInterval(fetchGlobalBoard, 10000);
       return () => clearInterval(interval);
     } else {
       fetchGroupsBoard();
@@ -72,6 +76,18 @@ export default function LeaderboardPage() {
       return () => clearInterval(interval);
     }
   }, [tab, period]);
+
+  useEffect(() => {
+    if (!globalRows.some((row) => row.live && row.liveFocus)) return;
+    const interval = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [globalRows]);
+
+  const displayedSeconds = (row: LeaderboardRow) =>
+    row.seconds +
+    (row.live && row.liveFocus
+      ? Math.max(0, Math.floor((clockNow - boardUpdatedAt) / 1000))
+      : 0);
 
   const handleNudge = async (targetUsername: string) => {
     try {
@@ -225,7 +241,7 @@ export default function LeaderboardPage() {
                       {r.isMe ? " (you)" : ""}
                       <small>@{r.username}</small>
                     </div>
-                    <span className="hrs">{hh(r.seconds)}</span>
+                    <span className="hrs">{hh(displayedSeconds(r), r.live)}</span>
                   </button>
                 ))
               )}
