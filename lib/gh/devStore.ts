@@ -42,6 +42,7 @@ interface GhDevStore {
   profiles: Map<string, GhProfile>;
   sessions: DevSession[];
   questions: Map<string, number>;
+  questionSources: Map<string, { btrackerCount: number; btrackerVersion: number }>;
   groups: Map<number, DevGroup>;
   messages: DevMessage[];
   nudges: Map<string, number>;
@@ -58,6 +59,7 @@ export function getDevStore(): GhDevStore {
       profiles: new Map(),
       sessions: [],
       questions: new Map(),
+      questionSources: new Map(),
       groups: new Map(),
       messages: [],
       nudges: new Map(),

@@ -162,6 +162,36 @@ export function getStudyDayDate(dateInput?: Date | string | number): Date {
   return new Date(`${getStudyDay(dateInput)}T00:00:00.000Z`);
 }
 
+export function reconcileBTrackerQuestionCount(
+  sharedCount: number,
+  previousBTrackerCount: number | null,
+  previousBTrackerVersion: number | null,
+  nextBTrackerCount: number,
+  nextBTrackerVersion: number,
+): { count: number; btrackerCount: number; btrackerVersion: number } {
+  if (previousBTrackerVersion === null) {
+    return {
+      count: Math.max(sharedCount, nextBTrackerCount),
+      btrackerCount: nextBTrackerCount,
+      btrackerVersion: nextBTrackerVersion,
+    };
+  }
+
+  if (nextBTrackerVersion <= previousBTrackerVersion) {
+    return {
+      count: sharedCount,
+      btrackerCount: previousBTrackerCount ?? nextBTrackerCount,
+      btrackerVersion: previousBTrackerVersion,
+    };
+  }
+
+  return {
+    count: Math.min(9999, Math.max(0, sharedCount + nextBTrackerCount - (previousBTrackerCount ?? 0))),
+    btrackerCount: nextBTrackerCount,
+    btrackerVersion: nextBTrackerVersion,
+  };
+}
+
 /**
  * Computes period start and end study-day dates (inclusive) for leaderboard queries.
  * 'd' -> current study day

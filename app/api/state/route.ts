@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { gunzipSync } from "node:zlib";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,14 @@ export async function PUT(req: Request) {
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const code = body?.code;
+  let code = body?.code;
+  if (body?.gz) {
+    try {
+      code = gunzipSync(Buffer.from(body.gz, "base64")).toString();
+    } catch (e) {
+      return new Response("Invalid compression", { status: 400 });
+    }
+  }
   const base = body?.baseVersion;
   if (typeof code !== "string" || code.length === 0 || code.length > MAX_CODE)
     return new Response("Bad request", { status: 400 });

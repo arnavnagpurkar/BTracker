@@ -7,7 +7,8 @@ const U = new Proxy(function(){}, {
   get:(t,k)=> k===Symbol.toPrimitive ? ()=>"" : k==="length" ? 0 : k==="then" ? undefined : U,
   apply:()=>U, construct:()=>U, set:()=>true, has:()=>true });
 async function run({row, ls={}}){
-  const store={...ls}, puts=[], questionSyncs=[]; let srv={code:row?.code??null, version:row?.version??0};
+  const store={...ls}, puts=[], questionSyncs=[], goalSyncs=[]; let srv={code:row?.code??null, version:row?.version??0};
+  let overviewGoals={dailyGoalH:8,qTarget:50};
   const timers=[];
   const win = new Proxy({__USER__:"u_test", addEventListener(){}, removeEventListener(){}, scrollTo(){}, innerHeight:800,
       localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}, location:{hash:"",origin:"http://x"}, parent:null}, {
@@ -21,10 +22,14 @@ async function run({row, ls={}}){
     btoa:s=>Buffer.from(s,"binary").toString("base64"), atob:s=>Buffer.from(s,"base64").toString("binary"),
     encodeURIComponent, decodeURIComponent, Intl, Symbol, structuredClone,
     fetch: async (u,o={})=>{
-      if(u==="/api/gh/sync-overview") return {ok:true,status:200,json:async()=>({todayQuestions:0,history:{}})};
+      if(u==="/api/gh/sync-overview") return {ok:true,status:200,json:async()=>({todayQuestions:0,history:{},...overviewGoals})};
       if(u==="/api/gh/questions" && o.method==="POST"){
         const body=JSON.parse(o.body); questionSyncs.push(body);
         return {ok:true,status:200,json:async()=>({n:body.n})};
+      }
+      if(u==="/api/gh/me" && o.method==="PATCH"){
+        const body=JSON.parse(o.body); goalSyncs.push(body); overviewGoals=body;
+        return {ok:true,status:200,json:async()=>({profile:body})};
       }
       if(!o.method) return {ok:true,status:200,json:async()=>({...srv})};
       const b=JSON.parse(o.body); puts.push(b);
@@ -33,7 +38,7 @@ async function run({row, ls={}}){
   vm.createContext(ctx);
   vm.runInContext(code + "\n;this.__x={S,CLOUD,makeCode,readCode,markDirty,metaObject,maybeShowUpdateNotice,ovDayTotals};", ctx, {filename:"tracker.js"});
   for(let i=0;i<30;i++) await new Promise(r=>setImmediate(r));   // let async start() finish
-  return {ctx, x:ctx.__x, store, puts, questionSyncs, timers, get srv(){return srv}};
+  return {ctx, x:ctx.__x, store, puts, questionSyncs, goalSyncs, timers, setOverviewGoals(goals){overviewGoals=goals;}, get srv(){return srv}};
 }
 const ok=(c,m)=>{ console.log((c?"PASS":"FAIL")+"  "+m); if(!c) process.exitCode=1; };
 
@@ -46,6 +51,7 @@ r.x.S.d["P1A"]=[1,1,3]; r.x.markDirty();
 ok(r.x.CLOUD.pending && r.timers.some(([,ms])=>ms===8000), "a real edit schedules a cloud save");
 await r.x.CLOUD.flushNow();
 ok(r.puts.length===1 && r.srv.version===1 && r.x.CLOUD.state()==="synced", "real save code uploaded, version 0 -> 1");
+ok(r.goalSyncs.some(goals=>goals.dailyGoalH===4 && goals.qTarget===40), "BTracker daily goals seed Grindhouse goals");
 
 // B1: preserve BTracker's subject log while syncing its daily total as a max-merge
 const questionDay = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}-${String(new Date().getDate()).padStart(2,"0")}`;
@@ -53,12 +59,18 @@ r.x.S.stat[questionDay] = {Physics:70,Chemistry:3};
 r.x.markDirty();
 await r.x.CLOUD.flushNow();
 await new Promise(resolve=>setImmediate(resolve));
-ok(r.questionSyncs.some(body=>body.n===73 && body.mergeMax===true), "BTracker daily subject totals sync to Grindhouse without additive duplication");
+ok(r.questionSyncs.some(body=>body.n===73 && body.btrackerCountSync===true && body.btrackerVersion===2), "BTracker daily subject totals sync with a versioned correction baseline");
 ok(r.x.S.stat[questionDay].Physics===70 && r.x.S.stat[questionDay].Chemistry===3, "question sync leaves BTracker subject logs unchanged");
 r.ctx.window.__GH_SYNC__ = {currentStudyDay:questionDay,todayQuestions:13};
 ok(r.x.ovDayTotals(questionDay).q===73, "BTracker homepage uses the shared total instead of adding duplicate counts");
 r.ctx.window.__GH_SYNC__.todayQuestions = 80;
 ok(r.x.ovDayTotals(questionDay).q===80, "BTracker homepage reflects a higher Grindhouse count");
+
+// B2: a Grindhouse-side goal change is pulled into BTracker and saved
+r.setOverviewGoals({dailyGoalH:6,qTarget:60});
+await r.x.CLOUD.syncGrindhouse();
+ok(r.x.S.goals.day.h===6 && r.x.S.goals.day.q===60, "Grindhouse daily goals sync back to BTracker");
+await r.x.CLOUD.flushNow();
 
 // C: round-trip through the REAL readCode: everything saved comes back
 const back = r.x.readCode(r.srv.code);

@@ -8,6 +8,7 @@ const {
   validateDisplayName,
   validateAvatarHue,
   getStudyDay,
+  reconcileBTrackerQuestionCount,
   toDateKey,
   getPeriodRange,
   getDaysUntilDate,
@@ -93,6 +94,20 @@ test("getStudyDay: correctly computes 3 AM IST rollover", () => {
   // At 3:00:00 AM IST (Nov 22, 21:30:00 UTC) -> rolls over to 2026-11-23
   const nextRollover = new Date("2026-11-22T21:30:00.000Z");
   assert.equal(getStudyDay(nextRollover), "2026-11-23");
+});
+
+test("BTracker question sync reconciles corrections and ignores stale versions", () => {
+  const initial = reconcileBTrackerQuestionCount(13, null, null, 73, 4);
+  assert.deepEqual(initial, { count: 73, btrackerCount: 73, btrackerVersion: 4 });
+
+  const removedMistake = reconcileBTrackerQuestionCount(73, 73, 4, 72, 5);
+  assert.deepEqual(removedMistake, { count: 72, btrackerCount: 72, btrackerVersion: 5 });
+
+  const preservesGrindhouseChanges = reconcileBTrackerQuestionCount(80, 73, 4, 72, 5);
+  assert.deepEqual(preservesGrindhouseChanges, { count: 79, btrackerCount: 72, btrackerVersion: 5 });
+
+  const staleWrite = reconcileBTrackerQuestionCount(79, 72, 5, 73, 4);
+  assert.deepEqual(staleWrite, { count: 79, btrackerCount: 72, btrackerVersion: 5 });
 });
 
 test("getPeriodRange: returns correct ranges for day, week, month", () => {

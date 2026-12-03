@@ -31,7 +31,7 @@ const POMO_LIMITS: Record<keyof PomoConfig, [number, number]> = {
 };
 
 export default function FocusPage() {
-  const { profile, timerData, setTimerData, setIsStudying } = useGrindhouse();
+  const { profile, timerData, setTimerData, setIsStudying, refreshTimer } = useGrindhouse();
 
   const [subject, setSubject] = useState(timerData?.running?.subject ?? 0);
   const [mode, setMode] = useState<"free" | "pomo">(timerData?.running?.mode ?? "free");
@@ -139,53 +139,6 @@ export default function FocusPage() {
     }
   }, [timerData, setIsStudying]);
 
-  // Sync profile & timer status on load
-  const fetchStatus = async () => {
-    try {
-      const [timerRes, meRes] = await Promise.all([
-        fetch("/api/gh/timer"),
-        fetch("/api/gh/me"),
-      ]);
-
-      if (meRes.ok) {
-        const meData = await meRes.json();
-        if (meData.profile) {
-          setGoalHours(meData.profile.dailyGoalH || 8);
-          setQTarget(meData.profile.qTarget || 50);
-        }
-      }
-
-      if (timerRes.ok) {
-        const data = await timerRes.json();
-        setTimerData(data);
-        setIsStudying(!!data.running);
-        setTodaySeconds(data.todaySeconds || 0);
-        if (Array.isArray(data.weekDays) && data.weekDays.length === 7) {
-          setWeekDays(data.weekDays);
-        }
-
-        if (data.running) {
-          const s = data.running;
-          setIsRunning(true);
-          setActiveSession(s);
-          setSubject(s.subject);
-          setMode(s.mode);
-          if (s.pomo) setPomoCfg(s.pomo);
-
-          // Calculate server-aligned elapsed seconds
-          const serverNowMs = new Date(data.serverNow).getTime();
-          const startedMs = new Date(s.startedAt).getTime();
-          const initialElapsed = Math.max(0, Math.floor((serverNowMs - startedMs) / 1000));
-          setElapsed(initialElapsed);
-        } else {
-          setIsRunning(false);
-          setActiveSession(null);
-          setElapsed(0);
-        }
-      }
-    } catch {}
-  };
-
   const fetchQuestions = async (showError = true) => {
     const requestSequence = questionSaveSequence.current;
     try {
@@ -251,32 +204,21 @@ export default function FocusPage() {
   };
 
   useEffect(() => {
-    fetchStatus();
     fetchQuestions();
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        fetchStatus();
-        fetchQuestions();
+        refreshTimer();
+        if (!questionSaveTimer.current && !questionSavePending.current) {
+          fetchQuestions(false);
+        }
       }
     };
-    window.addEventListener("focus", () => {
-      fetchStatus();
-      fetchQuestions();
-    });
     document.addEventListener("visibilitychange", onVisibility);
-    const questionRefresh = window.setInterval(() => {
-      const editingQuestions = document.activeElement?.getAttribute("aria-label") === "Questions today";
-      if (document.visibilityState === "visible" && !editingQuestions && !questionSaveTimer.current && !questionSavePending.current) {
-        fetchQuestions(false);
-      }
-    }, 15000);
     return () => {
-      window.removeEventListener("focus", fetchStatus);
       document.removeEventListener("visibilitychange", onVisibility);
-      window.clearInterval(questionRefresh);
       if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
     };
-  }, []);
+  }, [refreshTimer]);
 
   // Tick the clock every second while timer is running
   useEffect(() => {
@@ -289,7 +231,7 @@ export default function FocusPage() {
           // 5-hour limit reached
           setIsRunning(false);
           showToast("Session reached 5 hours and was discarded.");
-          fetchStatus();
+          refreshTimer();
           return 0;
         }
         return next;
@@ -297,7 +239,7 @@ export default function FocusPage() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isRunning]);
+  }, [isRunning, refreshTimer]);
 
   // Handle phase changes in Pomodoro mode
   useEffect(() => {
@@ -364,7 +306,7 @@ export default function FocusPage() {
           showToast(`Saved ${fmt(data.seconds)} of ${SUBJECTS[subject].name}`);
         }
         setElapsed(0);
-        fetchStatus();
+        refreshTimer();
       } else {
         const err = await res.json().catch(() => ({}));
         showToast(err.error || "Could not stop timer");

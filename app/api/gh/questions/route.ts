@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
-import { getStudyDay } from "@/lib/gh/rules";
+import { getStudyDay, reconcileBTrackerQuestionCount } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
@@ -58,8 +58,17 @@ export async function POST(req: NextRequest) {
     typeof body?.delta === "number" &&
     Number.isSafeInteger(body.delta) &&
     Math.abs(body.delta) <= 9999;
+  const hasBTrackerVersion =
+    typeof body?.btrackerVersion === "number" &&
+    Number.isSafeInteger(body.btrackerVersion) &&
+    body.btrackerVersion >= 0;
+  const btrackerCountSync = body?.btrackerCountSync === true;
   const mergeMax = body?.mergeMax === true;
-  if ((!hasCount && !hasDelta) || (mergeMax && !hasCount)) {
+  if (
+    (!hasCount && !hasDelta) ||
+    (mergeMax && !hasCount) ||
+    (btrackerCountSync && (!hasCount || !hasBTrackerVersion))
+  ) {
     return errorResponse("Invalid question payload. Provide a count or delta between 0 and 9999.", 400);
   }
 
@@ -71,7 +80,31 @@ export async function POST(req: NextRequest) {
     try {
       await ensureSchema();
       const sql = db();
-      const rows = hasCount && mergeMax
+      const rows = btrackerCountSync
+        ? await sql`
+            insert into gh_questions (user_id, study_day, n, btracker_n, btracker_version)
+            values (${userId}, ${studyDay}, ${body.n}, ${body.n}, ${body.btrackerVersion})
+            on conflict (user_id, study_day)
+            do update set
+              n = case
+                when gh_questions.btracker_version is null then greatest(gh_questions.n, excluded.n)
+                when excluded.btracker_version > gh_questions.btracker_version
+                  then least(9999, greatest(0, gh_questions.n + excluded.btracker_n - gh_questions.btracker_n))
+                else gh_questions.n
+              end,
+              btracker_n = case
+                when gh_questions.btracker_version is null or excluded.btracker_version > gh_questions.btracker_version
+                  then excluded.btracker_n
+                else gh_questions.btracker_n
+              end,
+              btracker_version = case
+                when gh_questions.btracker_version is null or excluded.btracker_version > gh_questions.btracker_version
+                  then excluded.btracker_version
+                else gh_questions.btracker_version
+              end
+            returning n
+          `
+        : hasCount && mergeMax
         ? await sql`
             insert into gh_questions (user_id, study_day, n)
             values (${userId}, ${studyDay}, ${body.n})
@@ -106,11 +139,31 @@ export async function POST(req: NextRequest) {
 
   const store = getDevStore();
   const currentN = store.questions.get(`${userId}:${studyDay}`) ?? 0;
-  const targetN = hasCount && mergeMax
+  const questionSources = store.questionSources ?? (store.questionSources = new Map());
+  const sourceKey = `${userId}:${studyDay}`;
+  const previousSource = questionSources.get(sourceKey);
+  const sourceState = btrackerCountSync
+    ? reconcileBTrackerQuestionCount(
+        currentN,
+        previousSource?.btrackerCount ?? null,
+        previousSource?.btrackerVersion ?? null,
+        body.n,
+        body.btrackerVersion,
+      )
+    : null;
+  const targetN = sourceState
+    ? sourceState.count
+    : hasCount && mergeMax
     ? Math.max(currentN, body.n)
     : hasCount
     ? body.n
     : Math.min(9999, Math.max(0, currentN + body.delta));
   store.questions.set(`${userId}:${studyDay}`, targetN);
+  if (sourceState) {
+    questionSources.set(sourceKey, {
+      btrackerCount: sourceState.btrackerCount,
+      btrackerVersion: sourceState.btrackerVersion,
+    });
+  }
   return jsonResponse({ n: targetN, studyDay });
 }

@@ -51,8 +51,12 @@ const SCHEMA_STATEMENTS = [
     user_id text not null,
     study_day date not null,
     n int not null default 0 check (n >= 0),
+    btracker_n int,
+    btracker_version int,
     primary key (user_id, study_day)
   )`,
+  `alter table gh_questions add column if not exists btracker_n int`,
+  `alter table gh_questions add column if not exists btracker_version int`,
   `create table if not exists gh_groups (
     id bigserial primary key,
     name text not null check (char_length(name) between 2 and 30),

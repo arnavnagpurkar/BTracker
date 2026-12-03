@@ -7,6 +7,7 @@
 const UKEY = String(window.__USER__ || "anon");
 const CLOUD = {
   version:0, serverVersion:0, pending:false, blocked:false, busy:false, failing:false, booted:false,
+  lastCode:null,
   timer:null, nag:null, lastSaved:null, lastQuestionsSync:null,
   state(){ return this.blocked ? "paused" : this.failing ? "offline" : this.busy ? "saving" : this.pending ? "pending" : "synced"; },
   paint(){
@@ -38,19 +39,37 @@ const CLOUD = {
       return;
     }
     if(this.timer) return;
-    this.timer = setTimeout(()=>{ this.timer = null; this.flushNow(); }, ms || 8000);
+    this.timer = setTimeout(()=>{ this.timer = null; this.flushNow(); }, ms || 25000);
   },
   pause(v){ this.serverVersion = v; this.blocked = true; this.paint(); this.conflict(); },
   async flushNow(){
     if(!this.booted || !this.pending || this.blocked || this.busy) return;
+    const code = makeCode();
+    if(code === this.lastCode){
+      this.pending = false; this.paint();
+      clearTimeout(this.timer); this.timer = null;
+      return;
+    }
     clearTimeout(this.timer); this.timer = null;
     this.busy = true; this.pending = false; this.paint();
     let saved = false;
     try{
-      const code = makeCode();
+      let body;
+      try {
+        const stream = new Blob([code]).stream().pipeThrough(new CompressionStream("gzip"));
+        const buffer = await new Response(stream).arrayBuffer();
+        const gz = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+        body = JSON.stringify({gz, baseVersion:this.version});
+      } catch(e) {
+        body = JSON.stringify({code, baseVersion:this.version});
+      }
       const r = await fetch("/api/state", {method:"PUT", headers:{"content-type":"application/json"},
-        body:JSON.stringify({code, baseVersion:this.version}), keepalive: code.length < 60000});
-      if(r.ok){ this.version = (await r.json()).version; this.failing = false; this.lastSaved = new Date(); this.cleanup(); saved = true; }
+        body, keepalive: code.length < 60000});
+      if(r.ok){
+        this.version = (await r.json()).version;
+        this.lastCode = code;
+        this.failing = false; this.lastSaved = new Date(); this.cleanup(); saved = true;
+      }
       else if(r.status === 409){
         const j = await r.json().catch(()=>({version:0}));
         this.pending = true;
@@ -81,6 +100,7 @@ const CLOUD = {
     let cloud;
     for(;;){ cloud = await this.load(); if(cloud) break; await this.retryScreen(); }
     this.version = cloud.version | 0;
+    this.lastCode = cloud.code;
     let src = cloud.code, migrate = false;
     if(!src){                                   /* first sign-in: rescue anything an earlier build kept in this browser */
       const old = LS.get("qlog.backup."+UKEY);
@@ -94,7 +114,7 @@ const CLOUD = {
     else this.cleanup();
     this.paint();
     this.syncGrindhouse();
-    try { setInterval(() => this.syncGrindhouse(), 30000); } catch(e) {}
+    try { setInterval(() => { if(!document.hidden) this.syncGrindhouse(); }, 90000); } catch(e) {}
   },
   async syncGrindhouse(){
     try {
@@ -106,7 +126,7 @@ const CLOUD = {
           const questionResponse = await fetch("/api/gh/questions", {
             method:"POST",
             headers:{"content-type":"application/json"},
-            body:JSON.stringify({n, mergeMax:true})
+            body:JSON.stringify({n, btrackerCountSync:true, btrackerVersion:this.version})
           });
           if(questionResponse.ok) this.lastQuestionsSync = syncKey;
           else console.warn("[BTracker] Could not sync daily questions with Grindhouse:", questionResponse.status);
@@ -114,7 +134,42 @@ const CLOUD = {
       }
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
-        window.__GH_SYNC__ = await r.json();
+        const syncData = await r.json();
+        window.__GH_SYNC__ = syncData;
+        if(Number.isFinite(syncData.dailyGoalH) && Number.isFinite(syncData.qTarget)){
+          const goals = S.goals.day || (S.goals.day = {q:40,h:4,m:0});
+          const localGoals = {h:Number(goals.h), q:Number(goals.q)};
+          const baseline = S.x.ghGoalsSync;
+          const localChanged = baseline &&
+            (localGoals.h !== Number(baseline.h) || localGoals.q !== Number(baseline.q));
+          const remoteChanged = localGoals.h !== syncData.dailyGoalH || localGoals.q !== syncData.qTarget;
+          if(!baseline || localChanged){
+            if(localGoals.h < 1 || localGoals.h > 24 || localGoals.q < 1 || localGoals.q > 1000){
+              console.warn("[BTracker] Daily goals are outside Grindhouse's supported range; they were not synced.");
+            } else {
+              const goalResponse = await fetch("/api/gh/me", {
+                method:"PATCH",
+                headers:{"content-type":"application/json"},
+                body:JSON.stringify({dailyGoalH:localGoals.h, qTarget:localGoals.q})
+              });
+              if(goalResponse.ok){
+                const goalData = await goalResponse.json();
+                const profile = goalData.profile;
+                S.x.ghGoalsSync = {h:profile.dailyGoalH, q:profile.qTarget};
+                if(localGoals.h !== profile.dailyGoalH || localGoals.q !== profile.qTarget){
+                  goals.h = profile.dailyGoalH;
+                  goals.q = profile.qTarget;
+                }
+                markDirty();
+              } else console.warn("[BTracker] Could not sync daily goals with Grindhouse:", goalResponse.status);
+            }
+          } else if(remoteChanged){
+            goals.h = syncData.dailyGoalH;
+            goals.q = syncData.qTarget;
+            S.x.ghGoalsSync = {h:syncData.dailyGoalH, q:syncData.qTarget};
+            markDirty();
+          }
+        }
         if ((location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov")) && typeof viewOverview === "function") {
           viewOverview();
         }

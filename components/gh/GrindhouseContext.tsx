@@ -102,11 +102,14 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
     refresh();
   }, [refresh]);
 
-  // Background refresh every 30s
+  // Lightweight background sync every 2 mins ONLY while tab is visible (skips redundant /me calls)
   useEffect(() => {
-    const id = setInterval(refresh, 30_000);
+    const id = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      refreshTimer();
+    }, 120_000);
     return () => clearInterval(id);
-  }, [refresh]);
+  }, [refreshTimer]);
 
   return (
     <Ctx.Provider

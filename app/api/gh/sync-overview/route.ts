@@ -16,6 +16,8 @@ export async function GET() {
 
   let todaySec = 0;
   let todayQuestions = 0;
+  let dailyGoalH: number | null = null;
+  let qTarget: number | null = null;
   let streak = 0;
   const history: Record<string, { min: number; q: number }> = {};
 
@@ -57,6 +59,14 @@ export async function GET() {
       `;
       if (qRow.length > 0) {
         todayQuestions = Number(qRow[0].n || 0);
+      }
+
+      const profileGoals = await sql`
+        select daily_goal_h, q_target from gh_profiles where user_id = ${userId}
+      `;
+      if (profileGoals.length > 0) {
+        dailyGoalH = Number(profileGoals[0].daily_goal_h);
+        qTarget = Number(profileGoals[0].q_target);
       }
 
       // 4. Streak calculation
@@ -105,6 +115,11 @@ export async function GET() {
       }
     } else {
       const store = getDevStore();
+      const profile = store.profiles.get(userId);
+      if (profile) {
+        dailyGoalH = profile.dailyGoalH;
+        qTarget = profile.qTarget;
+      }
       for (const s of store.sessions) {
         if (s.userId === userId && s.status === "saved") {
           if (s.studyDay === currentStudyDay) {
@@ -137,6 +152,8 @@ export async function GET() {
   return jsonResponse({
     todayMinutes,
     todayQuestions,
+    dailyGoalH,
+    qTarget,
     streak,
     history,
     currentStudyDay,
