@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
+import Avatar from "@/components/gh/Avatar";
 import { SUBJECT_NAMES } from "@/lib/gh/rules";
 import type { LeaderboardRow } from "@/lib/gh/types";
 
@@ -217,26 +218,7 @@ export default function LeaderboardPage() {
                     onClick={() => router.push(`/grindhouse/u/${r.username}`)}
                   >
                     <span className="rk">{r.rank}</span>
-                    <span
-                      className="av"
-                      style={{
-                        width: 38,
-                        height: 38,
-                        fontSize: 16,
-                        background: r.avatarUrl ? "transparent" : `hsl(${r.avatarHue} 50% 36%)`,
-                        overflow: "hidden",
-                      }}
-                    >
-                      {r.avatarUrl ? (
-                        <img
-                          src={r.avatarUrl}
-                          alt={r.displayName}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      ) : (
-                        r.displayName[0]?.toUpperCase()
-                      )}
-                    </span>
+                    <Avatar name={r.displayName} imageUrl={r.avatarUrl} hue={r.avatarHue} size={38} fontSize={16} />
                     <div className="nm">
                       {r.live && <i className="dot" />}
                       {r.displayName}
@@ -292,26 +274,7 @@ export default function LeaderboardPage() {
                         style={{ cursor: "pointer" }}
                         onClick={() => router.push(`/grindhouse/u/${m.username}`)}
                       >
-                        <span
-                          className="av"
-                          style={{
-                            width: 36,
-                            height: 36,
-                            fontSize: 15,
-                            background: m.avatarUrl ? "transparent" : `hsl(${m.avatarHue} 50% 36%)`,
-                            overflow: "hidden",
-                          }}
-                        >
-                          {m.avatarUrl ? (
-                            <img
-                              src={m.avatarUrl}
-                              alt={m.displayName}
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
-                          ) : (
-                            m.displayName[0]?.toUpperCase()
-                          )}
-                        </span>
+                        <Avatar name={m.displayName} imageUrl={m.avatarUrl} hue={m.avatarHue} size={36} fontSize={15} />
                         <div className="nm">
                           {m.displayName}
                           {isSelf ? " (you)" : ""}

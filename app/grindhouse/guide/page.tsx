@@ -1,99 +1,89 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 
 const TOPICS = [
   {
-    title: "Start a study session",
-    text: "Open Focus, pick a subject (Physics, Chemistry, Maths or Mock Test), and press Start. Press Stop and save when you finish. Only time from the live timer counts toward Today and the leaderboard. The timer keeps running if you close the tab or lock your phone.",
+    title: "Focus: start and save a study session",
+    text: "Choose Physics, Chemistry, Maths, or Mock Test, then press Start studying. The timer continues on the server if you close the page or switch devices. Press Stop and save when you finish; saved focus time updates your Today total, weekly chart, analysis, and leaderboard.",
   },
   {
-    title: "Pomodoro mode",
-    text: "Switch to Pomodoro and set your own focus, break and long-break minutes and number of rounds. Break time is not counted as study time. Change the settings before you start, not during a session.",
+    title: "Timer modes: Stop & go and Pomodoro",
+    text: "Stop & go counts continuously until you stop. Pomodoro alternates focus and break periods. Set focus minutes, break minutes, long-break minutes, and rounds before starting. Breaks do not count as study time, and timer settings cannot be changed while a session is running.",
   },
   {
-    title: "The 5-hour rule",
-    text: "A session that runs past 5 hours is deleted and none of it is counted, so a forgotten timer can’t fake hours. You’ll see a notice next time you open the app. Time you add by hand counts in your own stats only, never on the leaderboard.",
+    title: "Today ring, questions, and weekly chart",
+    text: "The Today ring compares your study hours with your daily goal. Use − and + beside Questions today, or enter a number, to keep your solved-question count. The bar shows progress toward your question target. This week plots daily study hours; the study day resets at 3 AM India time.",
   },
   {
-    title: "Leaderboard",
-    text: "Global is one list ranked by hours, for today, this week or this month. A blinking green dot means that person is studying right now. Tap a name to see their profile. Tap your own avatar to manage your account.",
+    title: "The five-hour session limit",
+    text: "A timer left running for five hours is discarded rather than counted. You will see a notice explaining what happened. This protects your totals and leaderboard from forgotten timers.",
   },
   {
-    title: "Groups and chat",
-    text: "Groups are optional, private, and limited to 25 people. You can be in one group at a time. Join with an invite code, or accept an invite an admin sends to your username. The Groups tab shows who is studying or idle, and you can nudge idle friends. Chat is switched off while your timer is running so it can’t distract you.",
+    title: "Board: global rankings and profiles",
+    text: "Open Board and choose Global, then Today, This week, or This month. Rankings include saved time and eligible live timer time. A green dot means a person is studying. Select a row to open that person’s profile and available stats.",
   },
   {
-    title: "Target and goals",
-    text: "Choose your exam (JEE Main or Advanced, any year, or a custom date), your daily study hours and your daily question target. The countdown turns amber under 100 days and red under 30. Your study day resets at 3 AM, so late-night sessions count for the day you started.",
+    title: "Board: private study groups",
+    text: "Choose Groups to see your squad. Create a group or join one with its invite code; you can belong to one group at a time, with up to 25 members. The group view shows members’ live study status and today’s hours. Admins can share the invite code, and any member can leave the group.",
   },
   {
-    title: "Switching devices",
-    text: "Your timer lives on the server, not in your browser. Start on your laptop, switch to your phone, and the same session is still running. Stop it from whichever device is in your hand.",
+    title: "Chat and nudges",
+    text: "Open Chat to talk with your group, or use Nudge beside an idle member to encourage them. Chat is unavailable while your timer is running; stop the timer to open it. Only members of your group can see its group chat.",
   },
   {
-    title: "What other people can see",
-    text: "Everyone can see your display name, picture, username and your hours on the leaderboard. Your subject breakdown, question counts and personal stats stay private. Groups are private too: only members see each other’s live status, and only group members can read the chat.",
+    title: "Analysis: subjects, trends, and privacy",
+    text: "Analysis shows your daily, weekly, and monthly totals, streak, average session, questions, weekly subject balance, subject-time pie chart, and daily trend. Use Profile Stats Visibility to hide or show detailed stats on your public profile. Your leaderboard hours remain visible.",
   },
+  {
+    title: "Target, exam countdown, and goals",
+    text: "Select Target in the sidebar, or the exam countdown at the top, to choose your exam or a custom date, set your daily study-hour goal, and set your daily question target. Save your changes. The countdown changes color as the exam approaches.",
+  },
+  {
+    title: "Your profile and picture",
+    text: "Select your avatar at the bottom of the sidebar to open account options, including your public profile and Analysis. Your username identifies your profile; your display name and profile picture are managed in your account settings. If no picture loads, Grindhouse shows your initials instead.",
+  },
+  {
+    title: "Theme, sidebar, and returning to BTracker",
+    text: "On desktop, use Theme to switch between dark and light appearance and the menu button to expand or collapse the sidebar. On mobile, use the bottom navigation. Select Manual whenever you need these instructions, or select BTracker to return to the original tracker homepage.",
+  },
+  {
+    title: "Using Grindhouse on another device",
+    text: "Your running timer and saved Grindhouse study sessions are stored on the server, so you can open your account on another device and continue the same timer. Sign in with the same account to see your progress.",
+  },
+];
+
+const QUICK_START = [
+  { title: "1. Pick a subject", text: "Choose what you are studying." },
+  { title: "2. Start the timer", text: "Focus; your session keeps running if you leave." },
+  { title: "3. Stop and save", text: "Your time updates across Grindhouse." },
 ];
 
 export default function GuidePage() {
   return (
     <section className="view on">
       <div className="grid">
-        <div>
+        <div className="manual-intro">
           <h2 style={{ margin: "0 0 4px", fontSize: 24 }}>How to use Grindhouse</h2>
           <div className="sub">
-            Everything you need, from your first session to squads and personal targets. Tap a topic to open it.
+            A quick start, followed by a clear guide to every part of the app. Open any topic to learn more.
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 12,
-              marginTop: 16,
-            }}
-          >
-            <div className="card" style={{ padding: 16 }}>
-              <b>1. Pick a subject</b>
-              <div className="sub">Physics, Chemistry, Maths, or Mock Test</div>
-            </div>
-            <div className="card" style={{ padding: 16 }}>
-              <b>2. Start the timer</b>
-              <div className="sub">It keeps running if you close the tab</div>
-            </div>
-            <div className="card" style={{ padding: 16 }}>
-              <b>3. Stop and save</b>
-              <div className="sub">Your hours land on the leaderboard</div>
-            </div>
+          <div className="guide-steps">
+            {QUICK_START.map((step) => (
+              <div className="guide-step card" key={step.title}>
+                <b>{step.title}</b>
+                <span className="sub">{step.text}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="card" style={{ padding: 20 }}>
-          {TOPICS.map((t, idx) => (
-            <details
-              key={t.title}
-              open={idx === 0}
-              style={{
-                borderBottom: idx < TOPICS.length - 1 ? "1px solid var(--edge)" : "none",
-                padding: "14px 4px",
-              }}
-            >
-              <summary
-                style={{
-                  fontWeight: 600,
-                  fontSize: 15,
-                  cursor: "pointer",
-                  listStyle: "none",
-                }}
-              >
-                {t.title}
-              </summary>
-              <p className="sub" style={{ margin: "10px 0 0", lineHeight: 1.6 }}>
-                {t.text}
-              </p>
+        <div className="card guide-manual">
+          {TOPICS.map((topic, index) => (
+            <details key={topic.title} open={index === 0}>
+              <summary>{topic.title}</summary>
+              <p className="sub">{topic.text}</p>
             </details>
           ))}
         </div>

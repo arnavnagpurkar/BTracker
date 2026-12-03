@@ -34,6 +34,9 @@ the script doesn't know about yet; update the matching step in `scripts/patch-tr
 Enable them for **Production** and **Preview**, then redeploy. The build no longer fails when
 one is missing, but the app won't work at runtime without them.
 
+If you configure the Clerk `user.deleted` webhook, it hides the deleted user's Grindhouse
+profile from the leaderboard but does not delete their saved study or question logs.
+
 ## Seeing why a deploy failed without the Vercel dashboard
 
 Every push runs `.github/workflows/build.yml`, which does the same `npm ci` + `npm run build`

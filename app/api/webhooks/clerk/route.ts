@@ -1,11 +1,11 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/gh/schema";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// Optional. Point a Clerk webhook (event: user.deleted) at /api/webhooks/clerk and set
-// CLERK_WEBHOOK_SIGNING_SECRET, and deleting an account also erases that user's progress.
+// Optional. A user.deleted webhook hides the Grindhouse profile without deleting the user's logs.
 export async function POST(req: NextRequest) {
   let evt;
   try {
@@ -14,7 +14,12 @@ export async function POST(req: NextRequest) {
     return new Response("Invalid signature", { status: 400 });
   }
   if (evt.type === "user.deleted" && evt.data.id) {
-    await db()`delete from states where user_id = ${evt.data.id}`;
+    await ensureSchema();
+    await db()`
+      update gh_profiles
+      set is_deleted = true
+      where user_id = ${evt.data.id}
+    `;
   }
   return new Response("ok");
 }

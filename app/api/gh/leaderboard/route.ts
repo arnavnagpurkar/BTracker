@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
+import { clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
-import { jsonResponse, requireAuthUser } from "@/lib/gh/http";
+import { errorResponse, jsonResponse, requireAuthUser } from "@/lib/gh/http";
 import {
   getPeriodRange,
   isCapExceeded,
@@ -12,6 +13,9 @@ import type { LeaderboardRow } from "@/lib/gh/types";
 import { getDevStore, isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
+
+const CLERK_USER_CACHE_MS = 5 * 60 * 1000;
+const verifiedClerkUsers = new Map<string, number>();
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuthUser();
@@ -37,7 +41,48 @@ export async function GET(req: NextRequest) {
       const profiles = await sql`
         select user_id, username, display_name, avatar_hue, avatar_url
         from gh_profiles
+        where is_deleted = false
       `;
+
+      const now = Date.now();
+      const profilesToVerify = profiles.filter(
+        (profile) => (verifiedClerkUsers.get(profile.user_id) ?? 0) <= now
+      );
+      if (profilesToVerify.length > 0) {
+        const activeUserIds = new Set<string>();
+        try {
+          const clerk = await clerkClient();
+          for (let offset = 0; offset < profilesToVerify.length; offset += 100) {
+            const batch = profilesToVerify.slice(offset, offset + 100);
+            const result = await clerk.users.getUserList({
+              userId: batch.map((profile) => profile.user_id),
+              limit: batch.length,
+            });
+            for (const user of result.data) activeUserIds.add(user.id);
+          }
+        } catch (err) {
+          console.warn("[api/gh/leaderboard] Clerk profile check failed:", (err as Error).message);
+          return errorResponse("Leaderboard profiles could not be verified.", 503);
+        }
+
+        const deletedUserIds = profilesToVerify
+          .filter((profile) => !activeUserIds.has(profile.user_id))
+          .map((profile) => profile.user_id);
+        for (const userId of activeUserIds) {
+          verifiedClerkUsers.set(userId, now + CLERK_USER_CACHE_MS);
+        }
+        if (deletedUserIds.length > 0) {
+          await sql`
+            update gh_profiles
+            set is_deleted = true
+            where user_id = any(${deletedUserIds})
+          `;
+        }
+      }
+
+      const visibleProfiles = profiles.filter(
+        (profile) => (verifiedClerkUsers.get(profile.user_id) ?? 0) > now
+      );
 
   // 2. Fetch saved session totals within the period range
   const savedTotals = await sql`
@@ -95,7 +140,7 @@ export async function GET(req: NextRequest) {
   }
 
   // 4. Build leaderboard rows
-  const unsortedRows = profiles.map((p) => {
+  const unsortedRows = visibleProfiles.map((p) => {
     const seconds = secondsByUser.get(p.user_id) || 0;
     const live = liveUsers.has(p.user_id);
     const isMe = p.user_id === currentUserId;

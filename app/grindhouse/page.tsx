@@ -107,6 +107,37 @@ export default function FocusPage() {
     setQTarget(profile.qTarget ?? 50);
   }, [profile?.dailyGoalH, profile?.qTarget]);
 
+  useEffect(() => {
+    if (!timerData) return;
+
+    setTodaySeconds(timerData.todaySeconds ?? 0);
+    if (Array.isArray(timerData.weekDays) && timerData.weekDays.length === 7) {
+      setWeekDays(timerData.weekDays);
+    }
+
+    const running = timerData.running;
+    if (!running) {
+      setIsRunning(false);
+      setActiveSession(null);
+      setIsStudying(false);
+      setElapsed(0);
+      return;
+    }
+
+    setIsRunning(true);
+    setIsStudying(true);
+    setActiveSession(running);
+    setSubject(running.subject);
+    setMode(running.mode);
+    if (running.pomo) setPomoCfg(running.pomo);
+
+    const serverNowMs = new Date(timerData.serverNow).getTime();
+    const startedMs = new Date(running.startedAt).getTime();
+    if (Number.isFinite(serverNowMs) && Number.isFinite(startedMs)) {
+      setElapsed(Math.max(0, Math.floor((serverNowMs - startedMs) / 1000)));
+    }
+  }, [timerData, setIsStudying]);
+
   // Sync profile & timer status on load
   const fetchStatus = async () => {
     try {

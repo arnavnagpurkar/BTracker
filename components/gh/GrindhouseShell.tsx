@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useUser, useClerk, UserButton } from "@clerk/nextjs";
 import { dark } from "@clerk/ui/themes";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
+import Avatar from "@/components/gh/Avatar";
 import { EXAM_OPTIONS, getDaysUntilDate, getStudyDay } from "@/lib/gh/rules";
 import type { GhProfile, GhNotice } from "@/lib/gh/types";
 
@@ -406,6 +407,25 @@ export default function GrindhouseShell({ children }: ShellProps) {
           <span>Analysis</span>
         </Link>
 
+        <Link
+          href="/grindhouse/guide"
+          prefetch={true}
+          className={`rb ${pathname === "/grindhouse/guide" ? "on" : ""}`}
+          aria-label="Grindhouse manual"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21h15" />
+          </svg>
+          <span>Manual</span>
+        </Link>
+
+        <Link href="/" className="rb" aria-label="Back to BTracker">
+          <svg viewBox="0 0 24 24">
+            <path d="M15 18l-6-6 6-6M9 12h12M3 4v16" />
+          </svg>
+          <span>BTracker</span>
+        </Link>
+
         <button
           className={`rb ${chatOpen ? "on" : ""}`}
           onClick={handleOpenChat}
@@ -520,26 +540,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
                 const isSelf = m.isMe || m.username === username;
                 return (
                   <div key={m.username} className="mr">
-                    <span
-                      className="av"
-                      style={{
-                        width: 28,
-                        height: 28,
-                        fontSize: 12,
-                        background: m.avatarUrl ? "transparent" : `hsl(${m.avatarHue} 50% 36%)`,
-                        overflow: "hidden",
-                      }}
-                    >
-                      {m.avatarUrl ? (
-                        <img
-                          src={m.avatarUrl}
-                          alt={m.displayName}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      ) : (
-                        m.displayName[0]?.toUpperCase()
-                      )}
-                    </span>
+                    <Avatar name={m.displayName} imageUrl={m.avatarUrl} hue={m.avatarHue} size={28} fontSize={12} />
                     <div className="nm">
                       {m.live && <i className="dot" />}
                       {m.displayName}

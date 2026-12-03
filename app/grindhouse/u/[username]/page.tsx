@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
+import Avatar from "@/components/gh/Avatar";
 import { SUBJECT_NAMES } from "@/lib/gh/rules";
 
 const SUBJECT_COLORS = ["#f43f5e", "#f59e0b", "#3b82f6", "#8b5cf6"];
@@ -159,26 +160,13 @@ export default function UserProfilePage() {
 
       {/* Header card */}
       <div className="card row" style={{ gap: 16, flexWrap: "wrap" }}>
-        <span
-          className="av"
-          style={{
-            width: 72,
-            height: 72,
-            fontSize: 28,
-            background: profileData.avatarUrl ? "transparent" : `hsl(${profileData.avatarHue} 50% 36%)`,
-            overflow: "hidden",
-          }}
-        >
-          {profileData.avatarUrl ? (
-            <img
-              src={profileData.avatarUrl}
-              alt={profileData.displayName}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          ) : (
-            profileData.displayName[0]?.toUpperCase()
-          )}
-        </span>
+        <Avatar
+          name={profileData.displayName}
+          imageUrl={profileData.avatarUrl}
+          hue={profileData.avatarHue}
+          size={72}
+          fontSize={28}
+        />
 
         <div>
           <b style={{ fontSize: 22 }}>

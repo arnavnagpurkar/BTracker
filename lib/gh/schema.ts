@@ -12,9 +12,11 @@ const SCHEMA_STATEMENTS = [
     daily_goal_h numeric(4,1) not null default 8,
     q_target int not null default 50,
     stats_hidden boolean not null default false,
+    is_deleted boolean not null default false,
     created_at timestamptz not null default now()
   )`,
   `alter table gh_profiles add column if not exists stats_hidden boolean not null default false`,
+  `alter table gh_profiles add column if not exists is_deleted boolean not null default false`,
   `create table if not exists gh_sessions (
     id bigserial primary key,
     user_id text not null,

@@ -873,6 +873,103 @@ dialog[open] {
   transform: translate(-50%, 0);
 }
 
+.subject-chart {
+  position: relative;
+  width: 144px;
+  height: 144px;
+  margin: 0 auto 18px;
+}
+
+.subject-chart .donut {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, transparent 44px, #000 45px);
+  mask: radial-gradient(circle, transparent 44px, #000 45px);
+  animation: sweep .8s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.subject-chart-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.subject-chart-center b { font-size: 19px; }
+
+.subject-legend { display: grid; gap: 9px; }
+
+.subject-legend-row,
+.subject-legend-label {
+  display: flex;
+  align-items: center;
+}
+
+.subject-legend-row { justify-content: space-between; gap: 8px; }
+.subject-legend-label { gap: 8px; font-weight: 500; }
+.subject-legend-label i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.guide-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  animation: guideRise .55s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.guide-step:nth-child(2) { animation-delay: .08s; }
+.guide-step:nth-child(3) { animation-delay: .16s; }
+.guide-manual { padding: 20px; }
+
+.guide-manual details {
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--edge);
+  animation: guideRise .45s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.guide-manual details:last-child { border-bottom: 0; }
+
+.guide-manual summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+  transition: color .2s;
+}
+
+.guide-manual summary::-webkit-details-marker { display: none; }
+
+.guide-manual summary::after {
+  content: "+";
+  color: var(--mute);
+  font-size: 20px;
+  transition: transform .3s cubic-bezier(.2,.8,.2,1);
+}
+
+.guide-manual details[open] summary::after { transform: rotate(45deg); }
+.guide-manual summary:hover { color: var(--sc); }
+
+.guide-manual p {
+  margin: 10px 0 0;
+  line-height: 1.65;
+  animation: guideReveal .3s ease both;
+}
+
 .row { display: flex; align-items: center; gap: 12px; }
 .sub { color: var(--mute); font-size: 12.5px; }
 
@@ -929,6 +1026,8 @@ dialog[open] {
 @keyframes viewIn { from { opacity: 0; transform: translateY(14px); } }
 @keyframes msgIn { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes guideRise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes guideReveal { from { opacity: 0; transform: translateY(5px); } }
 
 @media(prefers-reduced-motion: reduce) {
   *, *:before, *:after {

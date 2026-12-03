@@ -32,15 +32,20 @@ export default function StatsPage() {
 
   useEffect(() => {
     if (!username) return;
-    Promise.all([
-      fetch(`/api/gh/users/${encodeURIComponent(username)}`).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/gh/questions").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([uData, qData]) => {
-        if (uData) setUserStats(uData);
-        if (qData && typeof qData.n === "number") setQuestionsToday(qData.n);
-      })
-      .catch(() => {});
+    const refreshStats = () => {
+      Promise.all([
+        fetch(`/api/gh/users/${encodeURIComponent(username)}`).then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/gh/questions").then((r) => (r.ok ? r.json() : null)),
+      ])
+        .then(([uData, qData]) => {
+          if (uData) setUserStats(uData);
+          if (qData && typeof qData.n === "number") setQuestionsToday(qData.n);
+        })
+        .catch(() => {});
+    };
+    refreshStats();
+    const interval = window.setInterval(refreshStats, 30_000);
+    return () => window.clearInterval(interval);
   }, [username]);
 
   const statsHidden = Boolean(profile?.statsHidden ?? userStats?.statsHidden);
@@ -77,6 +82,14 @@ export default function StatsPage() {
     ? userStats.subjectBreakdown
     : [0, 0, 0, 0];
   const totalWeekSubSec = breakdown.reduce((a, b) => a + b, 0);
+  let chartAngle = 0;
+  const chartStops = breakdown.map((seconds, index) => {
+    const start = chartAngle;
+    chartAngle += totalWeekSubSec > 0 ? (seconds / totalWeekSubSec) * 360 : 0;
+    return `${SUBJECT_COLORS[index]} ${start}deg ${chartAngle}deg`;
+  });
+  const chartBackground =
+    totalWeekSubSec > 0 ? `conic-gradient(${chartStops.join(", ")})` : "var(--hi)";
   const savedWeekDays: Array<{ day: string; date: string; hours: number }> =
     Array.isArray(timerData?.weekDays)
       ? timerData.weekDays
@@ -242,6 +255,45 @@ export default function StatsPage() {
                         }}
                       />
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="card">
+            <h3 style={{ margin: "0 0 16px" }}>Subject time distribution (This Week)</h3>
+            <div className="subject-chart">
+              <div
+                className="donut"
+                role="img"
+                aria-label={`Weekly subject time distribution. ${SUBJECT_NAMES.map(
+                  (name, index) =>
+                    `${name}: ${((breakdown[index] || 0) / 3600).toFixed(1)} hours`
+                ).join(", ")}.`}
+                style={{ background: chartBackground }}
+              />
+              <div className="subject-chart-center" aria-hidden="true">
+                <b>{(totalWeekSubSec / 3600).toFixed(1)} h</b>
+                <span className="sub">this week</span>
+              </div>
+            </div>
+            <div className="subject-legend">
+              {SUBJECT_NAMES.map((name, index) => {
+                const seconds = breakdown[index] || 0;
+                const percent =
+                  totalWeekSubSec > 0
+                    ? Math.round((seconds / totalWeekSubSec) * 100)
+                    : 0;
+                return (
+                  <div className="subject-legend-row" key={name}>
+                    <span className="subject-legend-label">
+                      <i style={{ background: SUBJECT_COLORS[index] }} />
+                      {name}
+                    </span>
+                    <span className="sub">
+                      {(seconds / 3600).toFixed(1)} h · {percent}%
+                    </span>
                   </div>
                 );
               })}
