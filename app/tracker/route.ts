@@ -10,6 +10,9 @@ export async function GET() {
   if (!userId) return new Response("Unauthorized", { status: 401 });
   const inject = `<script>window.__USER__=${JSON.stringify(userId)}</script>`;
   return new Response(html.replace("</head>", inject + "</head>"), {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" },
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "private, max-age=600, stale-while-revalidate=1200",
+    },
   });
 }

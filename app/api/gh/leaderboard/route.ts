@@ -12,12 +12,16 @@ import {
   CAP_NOTICE_BODY,
 } from "@/lib/gh/rules";
 import type { LeaderboardRow } from "@/lib/gh/types";
-import { getDevStore, isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
+import { getDevStore, syncDevProfileFromClerk } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
 
-const CLERK_USER_CACHE_MS = 5 * 60 * 1000;
+const CLERK_USER_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours instead of 5 mins
 const verifiedClerkUsers = new Map<string, number>();
+
+type BaseRow = Omit<LeaderboardRow, "isMe"> & { userId: string };
+const leaderboardCache = new Map<string, { expiresAt: number; baseRows: BaseRow[]; start: string; end: string; serverNow: string }>();
+const LEADERBOARD_TTL_MS = 30_000; // 30s shared cache across all 500 users
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuthUser();
@@ -28,10 +32,23 @@ export async function GET(req: NextRequest) {
   const period: "d" | "w" | "m" =
     periodParam === "w" || periodParam === "m" ? periodParam : "d";
 
+  const now = Date.now();
+  const cached = leaderboardCache.get(period);
+  if (cached && cached.expiresAt > now) {
+    const rows: LeaderboardRow[] = cached.baseRows.map(({ userId, ...rest }) => ({
+      ...rest,
+      isMe: userId === currentUserId,
+    }));
+    return jsonResponse({
+      rows,
+      start: cached.start,
+      end: cached.end,
+      serverNow: cached.serverNow,
+    });
+  }
+
   const range = getPeriodRange(period);
   const serverNow = new Date().toISOString();
-
-  let rows: LeaderboardRow[] = [];
 
   try {
     const url = process.env.DATABASE_URL;
@@ -39,14 +56,12 @@ export async function GET(req: NextRequest) {
       await ensureSchema();
       const sql = db();
 
-      // 1. Fetch all profiles
       const profiles = await sql`
         select user_id, username, display_name, avatar_hue, avatar_url
         from gh_profiles
         where is_deleted = false
       `;
 
-      const now = Date.now();
       const profilesToVerify = profiles.filter(
         (profile) => (verifiedClerkUsers.get(profile.user_id) ?? 0) <= now
       );
@@ -86,92 +101,94 @@ export async function GET(req: NextRequest) {
         (profile) => (verifiedClerkUsers.get(profile.user_id) ?? 0) > now
       );
 
-  // 2. Fetch saved session totals within the period range
-  const savedTotals = await sql`
-    select user_id, coalesce(sum(counted_seconds), 0) as total_seconds
-    from gh_sessions
-    where status = 'saved'
-      and study_day >= ${range.start}
-      and study_day <= ${range.end}
-    group by user_id
-  `;
-
-  const secondsByUser = new Map<string, number>();
-  for (const row of savedTotals) {
-    secondsByUser.set(row.user_id, Number(row.total_seconds || 0));
-  }
-
-  // 3. Fetch running sessions and check for cap / add live time
-  const runningSessions = await sql`
-    select id, user_id, subject, mode, pomo, started_at, study_day
-    from gh_sessions
-    where status = 'running'
-  `;
-
-  const liveUsers = new Set<string>();
-  const liveFocusUsers = new Set<string>();
-
-  for (const s of runningSessions) {
-    const startedMs = new Date(s.started_at).getTime();
-    const elapsedSecs = Math.max(0, (Date.now() - startedMs) / 1000);
-
-    if (isCapExceeded(elapsedSecs)) {
-      // 5-hour discard
-      await sql`
-        update gh_sessions
-        set status = 'discarded', ended_at = now()
-        where id = ${s.id}
+      const savedTotals = await sql`
+        select user_id, coalesce(sum(counted_seconds), 0) as total_seconds
+        from gh_sessions
+        where status = 'saved'
+          and study_day >= ${range.start}
+          and study_day <= ${range.end}
+        group by user_id
       `;
-      await sql`
-        insert into gh_notices (user_id, kind, body)
-        values (${s.user_id}, 'cap_exceeded', ${CAP_NOTICE_BODY})
-      `;
-    } else {
-      liveUsers.add(s.user_id);
-      // If the running session's study_day falls within period range, add live focus time
-      const sessionDay = toDateKey(s.study_day);
-      if (sessionDay >= range.start && sessionDay <= range.end) {
-        const inFocus = s.mode !== "pomo" || !s.pomo || pst(elapsedSecs, s.pomo).foc === 1;
-        if (inFocus) liveFocusUsers.add(s.user_id);
-        const liveSeconds = Math.floor(
-          s.mode === "pomo" && s.pomo
-            ? focSecs(elapsedSecs, s.pomo)
-            : elapsedSecs
-        );
-        const existing = secondsByUser.get(s.user_id) || 0;
-        secondsByUser.set(s.user_id, existing + liveSeconds);
+
+      const secondsByUser = new Map<string, number>();
+      for (const row of savedTotals) {
+        secondsByUser.set(row.user_id, Number(row.total_seconds || 0));
       }
-    }
-  }
 
-  // 4. Build leaderboard rows
-  const unsortedRows = visibleProfiles.map((p) => {
-    const seconds = secondsByUser.get(p.user_id) || 0;
-    const live = liveUsers.has(p.user_id);
-    const isMe = p.user_id === currentUserId;
+      const runningSessions = await sql`
+        select id, user_id, subject, mode, pomo, started_at, study_day
+        from gh_sessions
+        where status = 'running'
+      `;
 
-    return {
-      username: p.username,
-      displayName: p.display_name,
-      avatarHue: Number(p.avatar_hue),
-      avatarUrl: p.avatar_url ?? null,
-      seconds,
-      live,
-      liveFocus: liveFocusUsers.has(p.user_id),
-      isMe,
-    };
-  });
+      const liveUsers = new Set<string>();
+      const liveFocusUsers = new Set<string>();
 
-  // Sort by seconds descending, then by username ascending
-  unsortedRows.sort((a, b) => {
-    if (b.seconds !== a.seconds) return b.seconds - a.seconds;
-    return a.username.localeCompare(b.username);
-  });
+      for (const s of runningSessions) {
+        const startedMs = new Date(s.started_at).getTime();
+        const elapsedSecs = Math.max(0, (Date.now() - startedMs) / 1000);
 
-      rows = unsortedRows.map((r, idx) => ({
+        if (isCapExceeded(elapsedSecs)) {
+          await sql`
+            update gh_sessions
+            set status = 'discarded', ended_at = now()
+            where id = ${s.id}
+          `;
+          await sql`
+            insert into gh_notices (user_id, kind, body)
+            values (${s.user_id}, 'cap_exceeded', ${CAP_NOTICE_BODY})
+          `;
+        } else {
+          liveUsers.add(s.user_id);
+          const sessionDay = toDateKey(s.study_day);
+          if (sessionDay >= range.start && sessionDay <= range.end) {
+            const inFocus = s.mode !== "pomo" || !s.pomo || pst(elapsedSecs, s.pomo).foc === 1;
+            if (inFocus) liveFocusUsers.add(s.user_id);
+            const liveSeconds = Math.floor(
+              s.mode === "pomo" && s.pomo
+                ? focSecs(elapsedSecs, s.pomo)
+                : elapsedSecs
+            );
+            const existing = secondsByUser.get(s.user_id) || 0;
+            secondsByUser.set(s.user_id, existing + liveSeconds);
+          }
+        }
+      }
+
+      const unsortedRows = visibleProfiles.map((p) => ({
+        userId: p.user_id,
+        username: p.username,
+        displayName: p.display_name,
+        avatarHue: Number(p.avatar_hue),
+        avatarUrl: p.avatar_url ?? null,
+        seconds: secondsByUser.get(p.user_id) || 0,
+        live: liveUsers.has(p.user_id),
+        liveFocus: liveFocusUsers.has(p.user_id),
+      }));
+
+      unsortedRows.sort((a, b) => {
+        if (b.seconds !== a.seconds) return b.seconds - a.seconds;
+        return a.username.localeCompare(b.username);
+      });
+
+      const baseRows: BaseRow[] = unsortedRows.map((r, idx) => ({
         rank: idx + 1,
         ...r,
       }));
+
+      leaderboardCache.set(period, {
+        expiresAt: now + LEADERBOARD_TTL_MS,
+        baseRows,
+        start: range.start,
+        end: range.end,
+        serverNow,
+      });
+
+      const rows: LeaderboardRow[] = baseRows.map(({ userId, ...rest }) => ({
+        ...rest,
+        isMe: userId === currentUserId,
+      }));
+
       return jsonResponse({
         rows,
         start: range.start,
@@ -228,7 +245,7 @@ export async function GET(req: NextRequest) {
     return a.username.localeCompare(b.username);
   });
 
-  rows = devUnsorted.map((r, idx) => ({
+  const rows: LeaderboardRow[] = devUnsorted.map((r, idx) => ({
     rank: idx + 1,
     ...r,
   }));
