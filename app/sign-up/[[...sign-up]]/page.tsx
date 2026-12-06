@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SignUp } from "@clerk/nextjs";
 
 export default function Page() {
@@ -12,7 +13,18 @@ export default function Page() {
           "radial-gradient(900px 500px at 10% -10%, rgba(167,139,250,.18), transparent 60%), radial-gradient(800px 500px at 100% 0%, rgba(76,201,240,.12), transparent 60%), #0e1218",
       }}
     >
-      <SignUp />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+        <SignUp signInUrl="/sign-in" />
+        <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8" }}>
+          Already have an account?{" "}
+          <Link
+            href="/sign-in"
+            style={{ color: "#a78bfa", fontWeight: 600, textDecoration: "none" }}
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
