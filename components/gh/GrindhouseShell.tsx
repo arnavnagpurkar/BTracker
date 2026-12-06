@@ -569,7 +569,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
                       {isSelf ? " (you)" : ""}
                       <small>@{m.username}</small>
                     </div>
-                    {!m.live && !isSelf && (
+                    {/* {!m.live && !isSelf && (
                       <button
                         className="ibtn"
                         style={{ fontSize: 11, padding: "2px 8px" }}
@@ -577,7 +577,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
                       >
                         Nudge
                       </button>
-                    )}
+                    )} */}
                   </div>
                 );
               })}
