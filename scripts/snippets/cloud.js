@@ -112,6 +112,9 @@ const CLOUD = {
     }
     let unreadable = false;
     if(src){ try{ adoptCode(readCode(src)); }catch(e){ unreadable = true; } }
+    if (!location.hash || location.hash === "#/") {
+      location.hash = "#/ov";
+    }
     this.booted = true;
     if(unreadable){ this.serverVersion = this.version; this.blocked = true; toast("Your saved copy could not be read — saving is paused"); }
     else if(migrate || this.pending){ this.pending = true; this.arm(1500); }   /* pending: a repair ran while loading */
