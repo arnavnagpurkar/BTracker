@@ -4,7 +4,11 @@
    sends changes back a few seconds after you stop (and when the tab is hidden
    or closed), and every write carries the version it last saw, so a second
    device can never be silently overwritten. */
-const UKEY = String(window.__USER__ || "anon");
+   
+const _hashUser = new URLSearchParams(location.hash.replace(/^#/, "")).get("u");
+if (_hashUser) { history.replaceState(null, "", location.pathname + location.search); }
+const UKEY = String(_hashUser || window.__USER__ || "anon");
+
 const CLOUD = {
   version:0, serverVersion:0, pending:false, blocked:false, busy:false, failing:false, booted:false,
   lastCode:null,
@@ -81,7 +85,7 @@ const CLOUD = {
     finally{
       this.busy = false;
       this.paint();
-      if(saved && !this.pending) this.syncGrindhouse();
+      if(saved && !this.pending) this.syncGrindhouse(true);
       if(this.pending && !this.blocked && !this.timer) this.arm(this.failing ? 15000 : 1000);
     }
   },
@@ -113,10 +117,10 @@ const CLOUD = {
     else if(migrate || this.pending){ this.pending = true; this.arm(1500); }   /* pending: a repair ran while loading */
     else this.cleanup();
     this.paint();
-    this.syncGrindhouse();
-    try { setInterval(() => { if(!document.hidden) this.syncGrindhouse(); }, 90000); } catch(e) {}
+    this.syncGrindhouse(true);
+    try { setInterval(() => { if(!document.hidden) this.syncGrindhouse(false); }, 300000); } catch(e) {}
   },
-  async syncGrindhouse(){
+  async syncGrindhouse(force = false){
     try {
       if(!this.pending && !this.busy && !this.blocked){
         const studyDay = todayKey();
@@ -132,6 +136,8 @@ const CLOUD = {
           else console.warn("[BTracker] Could not sync daily questions with Grindhouse:", questionResponse.status);
         }
       }
+      const onOverview = location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov");
+      if (!force && !onOverview) return;
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         const syncData = await r.json();
@@ -170,7 +176,7 @@ const CLOUD = {
             markDirty();
           }
         }
-        if ((location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov")) && typeof viewOverview === "function") {
+        if (onOverview && typeof viewOverview === "function") {
           viewOverview();
         }
       } else console.warn("[BTracker] Could not refresh Grindhouse overview:", r.status);

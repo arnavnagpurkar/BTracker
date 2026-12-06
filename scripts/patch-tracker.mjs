@@ -111,8 +111,8 @@ edit("css", "@media (prefers-reduced-motion:reduce){*{transition:none!important}
 editFirst("font", '<meta charset="utf-8">',
   '<meta charset="utf-8">\n<link rel="prefetch" href="/grindhouse">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">');
   
-fs.mkdirSync(path.join(root, "lib"), { recursive: true });
+fs.mkdirSync(path.join(root, "public"), { recursive: true });
 fs.mkdirSync(path.join(root, "patched"), { recursive: true });
-fs.writeFileSync(path.join(root, "lib/tracker.generated.ts"), `// generated — do not edit\nconst html: string = ${JSON.stringify(html)};\nexport default html;\n`);
+fs.writeFileSync(path.join(root, "public/tracker.html"), html);
 fs.writeFileSync(path.join(root, "patched/tracker.html"), html);
-console.log(`✔ Patched ${path.relative(root, input)} → lib/tracker.generated.ts (${Math.round(html.length / 1024)} KB)`);
+console.log(`✔ Patched ${path.relative(root, input)} → public/tracker.html (${Math.round(html.length / 1024)} KB)`);

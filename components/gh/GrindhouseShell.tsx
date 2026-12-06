@@ -121,8 +121,11 @@ export default function GrindhouseShell({ children }: ShellProps) {
     }
   }, [isStudying, chatOpen]);
 
+  const lastMsgIdRef = useRef<number | null>(null);
+
   // Fetch group & chat messages
-  const fetchGroupData = async () => {
+  const fetchGroupData = async (force = false) => {
+    if (!force && group) return;
     try {
       const gRes = await fetch("/api/gh/groups/mine");
       if (gRes.ok) {
@@ -134,23 +137,38 @@ export default function GrindhouseShell({ children }: ShellProps) {
 
   const fetchChatMessages = async () => {
     if (!chatOpen || isStudying) return;
+    if (typeof document !== "undefined" && document.hidden) return;
     try {
-      const cRes = await fetch("/api/gh/chat");
+      const after = lastMsgIdRef.current;
+      const url = after ? `/api/gh/chat?after=${after}` : "/api/gh/chat";
+      const cRes = await fetch(url);
       if (cRes.ok) {
         const cData = await cRes.json();
-        setMessages(cData.messages || []);
+        const incoming: any[] = cData.messages || [];
+        if (incoming.length > 0) {
+          lastMsgIdRef.current = incoming[incoming.length - 1].id;
+          if (after) {
+            setMessages((prev) => {
+              const seen = new Set(prev.map((m) => m.id));
+              const fresh = incoming.filter((m) => !seen.has(m.id));
+              return fresh.length ? [...prev, ...fresh].slice(-100) : prev;
+            });
+          } else {
+            setMessages(incoming);
+          }
+        }
       }
     } catch {}
   };
 
   useEffect(() => {
-    fetchGroupData();
-  }, [chatOpen, pathname]);
+    fetchGroupData(chatOpen);
+  }, [chatOpen]);
 
   useEffect(() => {
     if (chatOpen && !isStudying) {
       fetchChatMessages();
-      const interval = setInterval(fetchChatMessages, 4000);
+      const interval = setInterval(fetchChatMessages, 6000);
       return () => clearInterval(interval);
     }
   }, [chatOpen, isStudying]);
@@ -205,7 +223,11 @@ export default function GrindhouseShell({ children }: ShellProps) {
       });
       if (res.ok) {
         const data = await res.json();
-        setMessages((prev) => [...prev, data.message]);
+        if (data.message?.id) lastMsgIdRef.current = data.message.id;
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === data.message?.id)) return prev;
+          return [...prev, data.message].slice(-100);
+        });
       } else {
         const err = await res.json().catch(() => ({}));
         showToast(err.error || "Could not send message");

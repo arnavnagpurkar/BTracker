@@ -39,6 +39,7 @@ export default function LeaderboardPage() {
   };
 
   const fetchGlobalBoard = async () => {
+    if (typeof document !== "undefined" && document.hidden) return;
     try {
       const res = await fetch(`/api/gh/leaderboard?period=${period}`);
       if (res.ok) {
@@ -52,6 +53,7 @@ export default function LeaderboardPage() {
   };
 
   const fetchGroupsBoard = async () => {
+    if (typeof document !== "undefined" && document.hidden) return;
     try {
       const mineRes = await fetch("/api/gh/groups/mine");
       if (mineRes.ok) {
@@ -68,11 +70,11 @@ export default function LeaderboardPage() {
         setBoardUpdatedAt(Date.now());
       }
       fetchGlobalBoard();
-      const interval = setInterval(fetchGlobalBoard, 10000);
+      const interval = setInterval(fetchGlobalBoard, 60000);
       return () => clearInterval(interval);
     } else {
       fetchGroupsBoard();
-      const interval = setInterval(fetchGroupsBoard, 30000);
+      const interval = setInterval(fetchGroupsBoard, 60000);
       return () => clearInterval(interval);
     }
   }, [tab, period]);
@@ -167,7 +169,6 @@ export default function LeaderboardPage() {
   };
 
   const liveStudyingCount = globalRows.filter((r) => r.live).length;
-
   return (
     <section className="view on" id="board">
       <div className="card">
