@@ -125,22 +125,35 @@ export async function GET(
         monthSec += liveFocus;
       }
 
-      const subjectRows = await sql`
-        select subject, coalesce(sum(counted_seconds), 0) as total
+            const subjectRows = await sql`
+        select
+          subject,
+          coalesce(sum(case when study_day = ${currentStudyDay} then counted_seconds else 0 end), 0) as day_total,
+          coalesce(sum(case when study_day >= ${weekRange.start} and study_day <= ${weekRange.end} then counted_seconds else 0 end), 0) as week_total,
+          coalesce(sum(counted_seconds), 0) as month_total
         from gh_sessions
         where user_id = ${targetUserId}
-          and study_day >= ${weekRange.start}
-          and study_day <= ${weekRange.end}
+          and study_day >= ${monthRange.start}
+          and study_day <= ${monthRange.end}
           and status = 'saved'
         group by subject
       `;
+      const subjectBreakdownDay = [0, 0, 0, 0];
       const subjectBreakdown = [0, 0, 0, 0];
+      const subjectBreakdownMonth = [0, 0, 0, 0];
+
       for (const r of subjectRows) {
         const idx = Number(r.subject);
-        if (idx >= 0 && idx <= 3) subjectBreakdown[idx] = Number(r.total || 0);
+        if (idx >= 0 && idx <= 3) {
+          subjectBreakdownDay[idx] = Number(r.day_total || 0);
+          subjectBreakdown[idx] = Number(r.week_total || 0);
+          subjectBreakdownMonth[idx] = Number(r.month_total || 0);
+        }
       }
       if (live && liveSubject >= 0 && liveSubject <= 3) {
+        subjectBreakdownDay[liveSubject] += liveFocus;
         subjectBreakdown[liveSubject] += liveFocus;
+        subjectBreakdownMonth[liveSubject] += liveFocus;
       }
 
       const qRows = await sql`
@@ -212,6 +225,8 @@ export async function GET(
         avgSessionSeconds,
         questionsToday,
         subjectBreakdown,
+        subjectBreakdownDay,
+        subjectBreakdownMonth,
         inMyGroup,
       });
     } catch (err) {

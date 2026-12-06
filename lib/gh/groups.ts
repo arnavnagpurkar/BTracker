@@ -1,6 +1,7 @@
 import {
   generateInviteCode,
   getStudyDay,
+  getPeriodRange,
   isCapExceeded,
   focSecs,
   CAP_NOTICE_BODY,
@@ -19,7 +20,10 @@ export interface GroupMemberItem {
   studyingSeconds: number;
   idleMinutes: number | null;
   todaySeconds: number;
+  weekSeconds: number;
+  monthSeconds: number;
 }
+
 
 export interface GroupDetails {
   id: string | number;
@@ -74,20 +78,31 @@ export async function fetchGroupDetails(
     };
   }
 
-  const currentStudyDay = getStudyDay();
+   const currentStudyDay = getStudyDay();
+  const weekRange = getPeriodRange("w");
+  const monthRange = getPeriodRange("m");
 
-  // Saved seconds today per member
-  const savedTodayRows = await sql`
-    select user_id, coalesce(sum(counted_seconds), 0) as total
+  // Saved seconds today, this week, and this month per member in a single query
+  const savedPeriodRows = await sql`
+    select
+      user_id,
+      coalesce(sum(case when study_day = ${currentStudyDay} then counted_seconds else 0 end), 0) as day_total,
+      coalesce(sum(case when study_day >= ${weekRange.start} and study_day <= ${weekRange.end} then counted_seconds else 0 end), 0) as week_total,
+      coalesce(sum(counted_seconds), 0) as month_total
     from gh_sessions
     where user_id = any(${memberUserIds})
-      and study_day = ${currentStudyDay}
+      and study_day >= ${monthRange.start}
+      and study_day <= ${monthRange.end}
       and status = 'saved'
     group by user_id
   `;
-  const savedTodayMap = new Map<string, number>();
-  for (const r of savedTodayRows) {
-    savedTodayMap.set(r.user_id, Number(r.total || 0));
+  const savedPeriodMap = new Map<string, { day: number; week: number; month: number }>();
+  for (const r of savedPeriodRows) {
+    savedPeriodMap.set(r.user_id, {
+      day: Number(r.day_total || 0),
+      week: Number(r.week_total || 0),
+      month: Number(r.month_total || 0),
+    });
   }
 
   // Active running sessions
@@ -133,10 +148,13 @@ export async function fetchGroupDetails(
     lastEndedMap.set(r.user_id, new Date(r.ended_at));
   }
 
-  const members: GroupMemberItem[] = memberRows.map((m: any) => {
+    const members: GroupMemberItem[] = memberRows.map((m: any) => {
     const isMemberAdmin = m.user_id === group.admin_id;
     const running = runningMap.get(m.user_id);
-    let todaySeconds = savedTodayMap.get(m.user_id) || 0;
+    const saved = savedPeriodMap.get(m.user_id) || { day: 0, week: 0, month: 0 };
+    let todaySeconds = saved.day;
+    let weekSeconds = saved.week;
+    let monthSeconds = saved.month;
 
     let live = false;
     let subject: number | null = null;
@@ -151,6 +169,8 @@ export async function fetchGroupDetails(
           ? focSecs(running.elapsedSeconds, running.pomo)
           : running.elapsedSeconds;
       todaySeconds += studyingSeconds;
+      weekSeconds += studyingSeconds;
+      monthSeconds += studyingSeconds;
     } else {
       const lastEnded = lastEndedMap.get(m.user_id);
       if (lastEnded) {
@@ -170,6 +190,8 @@ export async function fetchGroupDetails(
       studyingSeconds,
       idleMinutes,
       todaySeconds,
+      weekSeconds,
+      monthSeconds,
     };
   });
 

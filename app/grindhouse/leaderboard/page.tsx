@@ -254,7 +254,7 @@ export default function LeaderboardPage() {
           </div>
         )}
 
-        {/* Groups Tab Content */}
+                {/* Groups Tab Content */}
         {tab === "grp" && (
           <div>
             {myGroup ? (
@@ -282,53 +282,81 @@ export default function LeaderboardPage() {
                 </div>
 
                 <div className="blocks">
-                  {myGroup.members?.map((m: any) => {
-                    const isSelf = m.isMe || (profile?.username && m.username === profile.username);
-                    return (
-                    <div key={m.username} className={`blk ${m.live ? "live" : ""}`}>
-                      <div
-                        className="row"
-                        style={{ cursor: "pointer" }}
-                        onClick={() => router.push(`/grindhouse/u/${m.username}`)}
-                      >
-                        <Avatar name={m.displayName} imageUrl={m.avatarUrl} hue={m.avatarHue} size={36} fontSize={15} />
-                        <div className="nm">
-                          {m.displayName}
-                          {isSelf ? " (you)" : ""}
-                          <small>@{m.username}</small>
-                        </div>
-                      </div>
-
-                      <div className="st">
-                        {m.live ? (
-                          <>
-                            <i className="dot" />
-                            Studying {SUBJECT_NAMES[m.subject ?? 0]} · {Math.floor(m.studyingSeconds / 60)} min
-                          </>
-                        ) : (
-                          <>
-                            <i className="dot off" />
-                            Idle {m.idleMinutes !== null ? `· ${m.idleMinutes} min ago` : "· not started"}
-                          </>
-                        )}
-                      </div>
-
-                      <div className="row">
-                        <b>{hh(m.todaySeconds || 0)}</b>
-                        <span className="sub">today</span>
-                        <span className="sp" />
-                        {!m.live && !isSelf && (
-                          <button
-                            className="ibtn"
-                            onClick={() => handleNudge(m.username)}
+                  {[...(myGroup.members || [])]
+                    .sort((a: any, b: any) => {
+                      if (a.live !== b.live) return a.live ? -1 : 1;
+                      const aSec =
+                        period === "w"
+                          ? (a.weekSeconds ?? a.todaySeconds ?? 0)
+                          : period === "m"
+                          ? (a.monthSeconds ?? a.todaySeconds ?? 0)
+                          : (a.todaySeconds ?? 0);
+                      const bSec =
+                        period === "w"
+                          ? (b.weekSeconds ?? b.todaySeconds ?? 0)
+                          : period === "m"
+                          ? (b.monthSeconds ?? b.todaySeconds ?? 0)
+                          : (b.todaySeconds ?? 0);
+                      if (bSec !== aSec) return bSec - aSec;
+                      const aIdle = a.idleMinutes ?? Number.MAX_SAFE_INTEGER;
+                      const bIdle = b.idleMinutes ?? Number.MAX_SAFE_INTEGER;
+                      return aIdle - bIdle;
+                    })
+                    .map((m: any) => {
+                      const isSelf = m.isMe || (profile?.username && m.username === profile.username);
+                      const memberSec =
+                        period === "w"
+                          ? (m.weekSeconds ?? m.todaySeconds ?? 0)
+                          : period === "m"
+                          ? (m.monthSeconds ?? m.todaySeconds ?? 0)
+                          : (m.todaySeconds ?? 0);
+                      const periodLabel =
+                        period === "w" ? "this week" : period === "m" ? "this month" : "today";
+                      return (
+                        <div key={m.username} className={`blk ${m.live ? "live" : ""}`}>
+                          <div
+                            className="row"
+                            style={{ cursor: "pointer" }}
+                            onClick={() => router.push(`/grindhouse/u/${m.username}`)}
                           >
-                            Nudge
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                  })}
+                            <Avatar name={m.displayName} imageUrl={m.avatarUrl} hue={m.avatarHue} size={36} fontSize={15} />
+                            <div className="nm">
+                              {m.displayName}
+                              {isSelf ? " (you)" : ""}
+                              <small>@{m.username}</small>
+                            </div>
+                          </div>
+
+                          <div className="st">
+                            {m.live ? (
+                              <>
+                                <i className="dot" />
+                                Studying {SUBJECT_NAMES[m.subject ?? 0]} · {Math.floor(m.studyingSeconds / 60)} min
+                              </>
+                            ) : (
+                              <>
+                                <i className="dot off" />
+                                Idle {m.idleMinutes !== null ? `· ${m.idleMinutes} min ago` : "· not started"}
+                              </>
+                            )}
+                          </div>
+
+                          <div className="row">
+                            <b>{hh(memberSec)}</b>
+                            <span className="sub">{periodLabel}</span>
+                            {/* <span className="sp" />
+                            {!m.live && !isSelf && (
+                              <button
+                                className="ibtn"
+                                onClick={() => handleNudge(m.username)}
+                              >
+                                Nudge
+                              </button>
+                            )} */}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             ) : (

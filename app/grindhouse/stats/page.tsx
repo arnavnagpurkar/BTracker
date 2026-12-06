@@ -18,6 +18,7 @@ export default function StatsPage() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [period, setPeriod] = useState<"d" | "w" | "m">("w");
 
   useEffect(() => {
     if (!timerData?.running) return;
@@ -33,6 +34,7 @@ export default function StatsPage() {
   useEffect(() => {
     if (!username) return;
     const refreshStats = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       Promise.all([
         fetch(`/api/gh/users/${encodeURIComponent(username)}`).then((r) => (r.ok ? r.json() : null)),
         fetch("/api/gh/questions").then((r) => (r.ok ? r.json() : null)),
@@ -44,7 +46,7 @@ export default function StatsPage() {
         .catch(() => {});
     };
     refreshStats();
-    const interval = window.setInterval(refreshStats, 30_000);
+    const interval = window.setInterval(refreshStats, 60_000);
     return () => window.clearInterval(interval);
   }, [username]);
 
@@ -78,18 +80,27 @@ export default function StatsPage() {
     }
   };
 
-  const breakdown: number[] = Array.isArray(userStats?.subjectBreakdown)
-    ? userStats.subjectBreakdown
-    : [0, 0, 0, 0];
-  const totalWeekSubSec = breakdown.reduce((a, b) => a + b, 0);
+  const rawBreakdown =
+    period === "d"
+      ? userStats?.subjectBreakdownDay
+      : period === "m"
+      ? userStats?.subjectBreakdownMonth
+      : userStats?.subjectBreakdown;
+
+  const breakdown: number[] = Array.isArray(rawBreakdown) ? rawBreakdown : new Array(4).fill(0);
+  const periodTitle = period === "d" ? "Today" : period === "m" ? "This Month" : "This Week";
+  const periodSub = period === "d" ? "today" : period === "m" ? "this month" : "this week";
+
+  const totalSubSec = breakdown.reduce((a, b) => a + b, 0);
   let chartAngle = 0;
   const chartStops = breakdown.map((seconds, index) => {
     const start = chartAngle;
-    chartAngle += totalWeekSubSec > 0 ? (seconds / totalWeekSubSec) * 360 : 0;
+    chartAngle += totalSubSec > 0 ? (seconds / totalSubSec) * 360 : 0;
     return `${SUBJECT_COLORS[index]} ${start}deg ${chartAngle}deg`;
   });
   const chartBackground =
-    totalWeekSubSec > 0 ? `conic-gradient(${chartStops.join(", ")})` : "var(--hi)";
+    totalSubSec > 0 ? `conic-gradient(${chartStops.join(", ")})` : "var(--hi)";
+
   const savedWeekDays: Array<{ day: string; date: string; hours: number }> =
     Array.isArray(timerData?.weekDays)
       ? timerData.weekDays
@@ -230,14 +241,36 @@ export default function StatsPage() {
           </div>
         </div>
 
+        {/* Period Filter Chips */}
+        <div className="tabs" style={{ margin: "2px 0 -2px" }}>
+          <button
+            className={`chip ${period === "d" ? "on" : ""}`}
+            onClick={() => setPeriod("d")}
+          >
+            Today
+          </button>
+          <button
+            className={`chip ${period === "w" ? "on" : ""}`}
+            onClick={() => setPeriod("w")}
+          >
+            This week
+          </button>
+          <button
+            className={`chip ${period === "m" ? "on" : ""}`}
+            onClick={() => setPeriod("m")}
+          >
+            This month
+          </button>
+        </div>
+
         {/* Subject Balance + Weekly Trend */}
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
           <div className="card">
-            <h3 style={{ margin: "0 0 12px" }}>Subject Balance (This Week)</h3>
+            <h3 style={{ margin: "0 0 12px" }}>Subject Balance ({periodTitle})</h3>
             <div className="grid" style={{ gap: 10 }}>
               {SUBJECT_NAMES.map((name, idx) => {
                 const sec = breakdown[idx] || 0;
-                const pct = totalWeekSubSec > 0 ? Math.round((sec / totalWeekSubSec) * 100) : 0;
+                const pct = totalSubSec > 0 ? Math.round((sec / totalSubSec) * 100) : 0;
                 return (
                   <div key={name}>
                     <div className="row" style={{ marginBottom: 4 }}>
@@ -262,28 +295,28 @@ export default function StatsPage() {
           </div>
 
           <div className="card">
-            <h3 style={{ margin: "0 0 16px" }}>Subject time distribution (This Week)</h3>
+            <h3 style={{ margin: "0 0 16px" }}>Subject time distribution ({periodTitle})</h3>
             <div className="subject-chart">
               <div
                 className="donut"
                 role="img"
-                aria-label={`Weekly subject time distribution. ${SUBJECT_NAMES.map(
+                aria-label={`${periodTitle} subject time distribution. ${SUBJECT_NAMES.map(
                   (name, index) =>
                     `${name}: ${((breakdown[index] || 0) / 3600).toFixed(1)} hours`
                 ).join(", ")}.`}
                 style={{ background: chartBackground }}
               />
               <div className="subject-chart-center" aria-hidden="true">
-                <b>{(totalWeekSubSec / 3600).toFixed(1)} h</b>
-                <span className="sub">this week</span>
+                <b>{(totalSubSec / 3600).toFixed(1)} h</b>
+                <span className="sub">{periodSub}</span>
               </div>
             </div>
             <div className="subject-legend">
               {SUBJECT_NAMES.map((name, index) => {
                 const seconds = breakdown[index] || 0;
                 const percent =
-                  totalWeekSubSec > 0
-                    ? Math.round((seconds / totalWeekSubSec) * 100)
+                  totalSubSec > 0
+                    ? Math.round((seconds / totalSubSec) * 100)
                     : 0;
                 return (
                   <div className="subject-legend-row" key={name}>
