@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { requireAuthUser, jsonResponse } from "@/lib/gh/http";
-import { getStudyDay, getPeriodRange, isCapExceeded, focSecs } from "@/lib/gh/rules";
-import { getDevStore, isDbConfigured } from "@/lib/gh/devStore";
+import { getStudyDay, isCapExceeded, focSecs } from "@/lib/gh/rules";
+import { getDevStore } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,19 @@ export async function GET() {
   const currentStudyDay = getStudyDay();
 
   let todaySec = 0;
+  let liveSec = 0;
   let todayQuestions = 0;
   let dailyGoalH: number | null = null;
   let qTarget: number | null = null;
   let streak = 0;
   const history: Record<string, { min: number; q: number }> = {};
+  const sessions: Array<{
+    id: string;
+    startedAtMs: number;
+    minutes: number;
+    subject: number;
+    studyDay: string;
+  }> = [];
 
   try {
     const url = process.env.DATABASE_URL;
@@ -27,13 +35,34 @@ export async function GET() {
       await ensureSchema();
       const sql = db();
 
-      // 1. Saved session seconds for today
-      const todaySaved = await sql`
-        select coalesce(sum(counted_seconds), 0) as total
+      // 1. Saved sessions for past 60 days (used to sync into BTracker S.log)
+      const savedRows = await sql`
+        select id, subject, counted_seconds, started_at, study_day
         from gh_sessions
-        where user_id = ${userId} and study_day = ${currentStudyDay} and status = 'saved'
+        where user_id = ${userId}
+          and status = 'saved'
+          and counted_seconds >= 60
+          and study_day >= current_date - interval '60 days'
+        order by started_at asc
       `;
-      todaySec = Number(todaySaved[0]?.total || 0);
+      for (const r of savedRows) {
+        const d = String(r.study_day).slice(0, 10);
+        const sec = Number(r.counted_seconds || 0);
+        const min = Math.max(1, Math.round(sec / 60));
+        if (d === currentStudyDay) todaySec += sec;
+        if (!history[d]) history[d] = { min: 0, q: 0 };
+        history[d].min += min;
+        const startedMs = r.started_at
+          ? new Date(r.started_at).getTime()
+          : new Date(`${d}T12:00:00.000Z`).getTime();
+        sessions.push({
+          id: String(r.id),
+          startedAtMs: Number.isFinite(startedMs) ? startedMs : Date.now(),
+          minutes: min,
+          subject: Number(r.subject ?? 0),
+          studyDay: d,
+        });
+      }
 
       // 2. Active running session focus seconds
       const running = await sql`
@@ -45,10 +74,10 @@ export async function GET() {
         const s = running[0];
         const elapsed = Math.max(0, (Date.now() - new Date(s.started_at).getTime()) / 1000);
         if (!isCapExceeded(elapsed)) {
-          const liveFocus = Math.floor(
+          liveSec = Math.floor(
             s.mode === "pomo" && s.pomo ? focSecs(elapsed, s.pomo) : elapsed
           );
-          todaySec += liveFocus;
+          todaySec += liveSec;
         }
       }
 
@@ -68,7 +97,6 @@ export async function GET() {
         dailyGoalH = Number(profileGoals[0].daily_goal_h);
         qTarget = Number(profileGoals[0].q_target);
       }
-
       // 4. Streak calculation
       const distinctDays = await sql`
         select distinct study_day
@@ -87,19 +115,6 @@ export async function GET() {
       while (studiedDates.has(checkDate.toISOString().slice(0, 10))) {
         streak++;
         checkDate = new Date(checkDate.getTime() - 86400000);
-      }
-
-      // 5. History for past 14 days
-      const pastSessions = await sql`
-        select study_day, coalesce(sum(counted_seconds), 0) as total_sec
-        from gh_sessions
-        where user_id = ${userId} and status = 'saved'
-          and study_day >= current_date - interval '14 days'
-        group by study_day
-      `;
-      for (const r of pastSessions) {
-        const d = String(r.study_day).slice(0, 10);
-        history[d] = { min: Math.round(Number(r.total_sec || 0) / 60), q: 0 };
       }
 
       const pastQuestions = await sql`
@@ -121,16 +136,23 @@ export async function GET() {
         qTarget = profile.qTarget;
       }
       for (const s of store.sessions) {
-        if (s.userId === userId && s.status === "saved") {
-          if (s.studyDay === currentStudyDay) {
-            todaySec += s.countedSeconds;
-          }
+        if (s.userId === userId && s.status === "saved" && s.countedSeconds >= 60) {
+          const min = Math.max(1, Math.round(s.countedSeconds / 60));
+          if (s.studyDay === currentStudyDay) todaySec += s.countedSeconds;
           if (!history[s.studyDay]) history[s.studyDay] = { min: 0, q: 0 };
-          history[s.studyDay].min += Math.round(s.countedSeconds / 60);
+          history[s.studyDay].min += min;
+          sessions.push({
+            id: String(s.id),
+            startedAtMs: new Date(s.startedAt).getTime(),
+            minutes: min,
+            subject: Number(s.subject ?? 0),
+            studyDay: s.studyDay,
+          });
         } else if (s.userId === userId && s.status === "running") {
           const elapsed = Math.max(0, (Date.now() - new Date(s.startedAt).getTime()) / 1000);
           if (!isCapExceeded(elapsed)) {
-            todaySec += Math.floor(s.mode === "pomo" && s.pomo ? focSecs(elapsed, s.pomo) : elapsed);
+            liveSec = Math.floor(s.mode === "pomo" && s.pomo ? focSecs(elapsed, s.pomo) : elapsed);
+            todaySec += liveSec;
           }
         }
       }
@@ -142,8 +164,8 @@ export async function GET() {
   }
 
   const todayMinutes = Math.round(todaySec / 60);
+  const liveMinutes = Math.round(liveSec / 60);
 
-  // Ensure current study day is reflected in history
   history[currentStudyDay] = {
     min: todayMinutes,
     q: todayQuestions,
@@ -151,11 +173,13 @@ export async function GET() {
 
   return jsonResponse({
     todayMinutes,
+    liveMinutes,
     todayQuestions,
     dailyGoalH,
     qTarget,
     streak,
     history,
+    sessions,
     currentStudyDay,
   });
 }

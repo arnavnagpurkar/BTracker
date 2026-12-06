@@ -141,7 +141,28 @@ const CLOUD = {
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         const syncData = await r.json();
-        window.__GH_SYNC__ = syncData;
+        let addedSessions = 0;
+        if (Array.isArray(syncData.sessions) && Array.isArray(S.log)) {
+          const syncedIds = (S.x && S.x.ghSyncedIds) || (S.x.ghSyncedIds = {});
+          const subMap = ["P", "C", "M", "O"];
+          for (const gs of syncData.sessions) {
+            if (!gs || !gs.id || syncedIds[gs.id]) continue;
+            const epochMin = Math.floor(Number(gs.startedAtMs || Date.now()) / 60000);
+            const durMin = Math.max(1, Math.round(Number(gs.minutes || 0)));
+            const subKey = subMap[Number(gs.subject)] || "O";
+            S.log.push([epochMin, durMin, subKey, ""]);
+            syncedIds[gs.id] = 1;
+            addedSessions++;
+          }
+          if (addedSessions > 0) {
+            S.log.sort((a, b) => a[0] - b[0]);
+            markDirty();
+          }
+        }
+        window.__GH_SYNC__ = {
+          ...syncData,
+          todayMinutes: Number(syncData.liveMinutes || 0),
+        };
         if(Number.isFinite(syncData.dailyGoalH) && Number.isFinite(syncData.qTarget)){
           const goals = S.goals.day || (S.goals.day = {q:40,h:4,m:0});
           const localGoals = {h:Number(goals.h), q:Number(goals.q)};
@@ -176,7 +197,9 @@ const CLOUD = {
             markDirty();
           }
         }
-        if (onOverview && typeof viewOverview === "function") {
+        if (addedSessions > 0 && typeof render === "function") {
+          render();
+        } else if (onOverview && typeof viewOverview === "function") {
           viewOverview();
         }
       } else console.warn("[BTracker] Could not refresh Grindhouse overview:", r.status);
