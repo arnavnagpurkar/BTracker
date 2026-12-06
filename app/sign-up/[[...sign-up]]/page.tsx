@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SignUp } from "@clerk/nextjs";
+import { SignUp, ClerkLoaded } from "@clerk/nextjs";
 
 export default function Page() {
   return (
@@ -15,15 +15,17 @@ export default function Page() {
     >
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
         <SignUp signInUrl="/sign-in" />
-        <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8" }}>
-          Already have an account?{" "}
-          <Link
-            href="/sign-in"
-            style={{ color: "#a78bfa", fontWeight: 600, textDecoration: "none" }}
-          >
-            Sign in
-          </Link>
-        </p>
+        <ClerkLoaded>
+          <p style={{ margin: 0, fontSize: 13.5, color: "#94a3b8" }}>
+            Already have an account?{" "}
+            <Link
+              href="/sign-in"
+              style={{ color: "#a78bfa", fontWeight: 600, textDecoration: "none" }}
+            >
+              Sign in
+            </Link>
+          </p>
+        </ClerkLoaded>
       </div>
     </div>
   );

@@ -75,21 +75,35 @@ export async function GET(req: NextRequest) {
       const rows = await sql`select * from gh_profiles where user_id = ${userId}`;
       if (rows.length) {
         let profileRow = rows[0];
-        if (!profileRow.avatar_url) {
-          try {
-            const clerkUser = await currentUser();
-            if (clerkUser?.id === userId && clerkUser.imageUrl) {
+        try {
+          const clerkUser = await currentUser();
+          if (clerkUser?.id === userId) {
+            const nextAvatarUrl = clerkUser.hasImage ? clerkUser.imageUrl : null;
+            const clerkName = [clerkUser.firstName, clerkUser.lastName]
+              .filter(Boolean)
+              .join(" ")
+              .trim();
+            const nextDisplayName =
+              clerkName && validateDisplayName(clerkName).valid
+                ? clerkName
+                : profileRow.display_name;
+
+            if (
+              nextAvatarUrl !== (profileRow.avatar_url ?? null) ||
+              nextDisplayName !== profileRow.display_name
+            ) {
               const updatedRows = await sql`
                 update gh_profiles
-                set avatar_url = ${clerkUser.imageUrl}
-                where user_id = ${userId} and avatar_url is null
+                set avatar_url = ${nextAvatarUrl},
+                    display_name = ${nextDisplayName}
+                where user_id = ${userId}
                 returning *
               `;
               if (updatedRows.length) profileRow = updatedRows[0];
             }
-          } catch (err) {
-            console.warn("[api/gh/me] Clerk avatar sync warning:", (err as Error).message);
           }
+        } catch (err) {
+          console.warn("[api/gh/me] Clerk profile sync warning:", (err as Error).message);
         }
         return jsonResponse({ profile: mapProfileRow(profileRow) });
       }
