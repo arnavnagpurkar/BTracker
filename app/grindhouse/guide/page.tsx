@@ -12,8 +12,8 @@ const TOPICS = [
     text: "To keep the leaderboard 100% genuine and prevent forgotten or AFK timers from inflating hours, any single session left running for 5 hours or longer is automatically discarded instead of saved. If a session crosses the 5-hour cap, you will see a clear notice explaining why it was removed. Wrap up and save your sessions within 5 hours — you can always start a fresh session right after a short break.",
   },
   {
-    title: "3. Daily Reset (4:00 AM IST), Today Ring & Questions Counter",
-    text: "Your study day rolls over at 4:00 AM IST rather than midnight, so late-night study sessions stay grouped with the day you actually studied. Every session is credited to the study day on which it started. On the right side of the Focus screen, the Today ring tracks your cumulative hours against your daily goal, while the Questions today card lets you log solved questions using the − / + buttons or by typing a number directly.",
+    title: "3. Daily Reset (3:30 AM IST), Today Ring & Questions Counter",
+    text: "Your study day rolls over at 3:30 AM IST rather than midnight, so late-night study sessions stay grouped with the day you actually studied. Every session is credited to the study day on which it started. On the right side of the Focus screen, the Today ring tracks your cumulative hours against your daily goal, while the Questions today card lets you log solved questions using the − / + buttons or by typing a number directly.",
   },
   {
     title: "4. Live Global Arena & Public Profiles",

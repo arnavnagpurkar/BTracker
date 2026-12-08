@@ -1,5 +1,5 @@
 import type { GhProfile, PomoConfig } from "./types";
-import { generateInviteCode, getStudyDay, focSecs, isCapExceeded } from "./rules";
+import { generateInviteCode, getStudyDay, focSecs, isCapExceeded, DEFAULT_SUBJECTS } from "./rules";
 import { currentUser } from "@clerk/nextjs/server";
 
 export interface DevSession {
@@ -93,6 +93,7 @@ export function ensureDevProfile(userId: string, usernameHint?: string | null): 
     dailyGoalH: 8,
     qTarget: 50,
     statsHidden: false,
+    subjects: DEFAULT_SUBJECTS.map((s) => ({ ...s })),
     createdAt: new Date().toISOString(),
   };
   store.profiles.set(userId, created);
@@ -126,6 +127,7 @@ export async function syncDevProfileFromClerk(userId: string): Promise<GhProfile
         dailyGoalH: existing?.dailyGoalH ?? 8,
         qTarget: existing?.qTarget ?? 50,
         statsHidden: existing?.statsHidden ?? false,
+        subjects: existing?.subjects ?? DEFAULT_SUBJECTS.map((s) => ({ ...s })),
         createdAt: existing?.createdAt ?? new Date().toISOString(),
       };
       store.profiles.set(userId, synced);

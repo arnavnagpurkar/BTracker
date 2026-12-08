@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
 import Avatar from "@/components/gh/Avatar";
-import { SUBJECT_NAMES } from "@/lib/gh/rules";
-
-const SUBJECT_COLORS = ["#f43f5e", "#f59e0b", "#3b82f6", "#8b5cf6"];
+import { DEFAULT_SUBJECTS } from "@/lib/gh/rules";
+import type { GhSubject } from "@/lib/gh/types";
 
 export default function UserProfilePage() {
   const params = useParams();
@@ -124,10 +123,14 @@ export default function UserProfilePage() {
       ]
     : [];
 
+  const subjects: GhSubject[] =
+    Array.isArray(profileData.subjects) && profileData.subjects.length > 0
+      ? profileData.subjects
+      : DEFAULT_SUBJECTS;
   const breakdown: number[] = Array.isArray(profileData.subjectBreakdown)
     ? profileData.subjectBreakdown
-    : [0, 0, 0, 0];
-  const totalWeekSubSec = breakdown.reduce((a, b) => a + b, 0);
+    : new Array(12).fill(0);
+  const totalWeekSubSec = subjects.reduce((sum, s) => sum + (breakdown[s.id] || 0), 0);
 
   return (
     <div className="grid">
@@ -225,13 +228,13 @@ export default function UserProfilePage() {
           <div className="card">
             <h3 style={{ margin: "0 0 12px" }}>This week by subject</h3>
             <div className="grid" style={{ gap: 10 }}>
-              {SUBJECT_NAMES.map((name, idx) => {
-                const sec = breakdown[idx] || 0;
+              {subjects.map((s) => {
+                const sec = breakdown[s.id] || 0;
                 const pct = totalWeekSubSec > 0 ? Math.round((sec / totalWeekSubSec) * 100) : 0;
                 return (
-                  <div key={name}>
+                  <div key={s.id}>
                     <div className="row" style={{ marginBottom: 4 }}>
-                      <span style={{ fontWeight: 500 }}>{name}</span>
+                      <span style={{ fontWeight: 500 }}>{s.name}</span>
                       <span className="sp" />
                       <span className="sub">
                         {(sec / 3600).toFixed(1)} h ({pct}%)
@@ -241,7 +244,7 @@ export default function UserProfilePage() {
                       <i
                         style={{
                           width: `${pct}%`,
-                          background: SUBJECT_COLORS[idx],
+                          background: s.color,
                         }}
                       />
                     </div>

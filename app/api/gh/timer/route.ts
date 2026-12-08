@@ -191,7 +191,7 @@ export async function POST(req: NextRequest) {
       if (body.action === "start") {
         const { subject, mode, pomo } = body;
         if (!isValidSubject(subject)) {
-          return errorResponse("Subject must be an integer between 0 and 3.", 400);
+          return errorResponse("Subject must be an integer between 0 and 11.", 400);
         }
         if (mode !== "free" && mode !== "pomo") {
           return errorResponse("Mode must be 'free' or 'pomo'.", 400);
@@ -315,7 +315,7 @@ export async function POST(req: NextRequest) {
   if (body.action === "start") {
     const { subject, mode, pomo } = body;
     if (!isValidSubject(subject)) {
-      return errorResponse("Subject must be an integer between 0 and 3.", 400);
+      return errorResponse("Subject must be an integer between 0 and 11.", 400);
     }
     if (mode !== "free" && mode !== "pomo") {
       return errorResponse("Mode must be 'free' or 'pomo'.", 400);

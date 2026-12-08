@@ -21,6 +21,9 @@ const {
   generateInviteCode,
   isValidInviteCode,
   isValidSubject,
+  validateSubjects,
+  normalizeSubjects,
+  DEFAULT_SUBJECTS,
   CAP_SECONDS,
   CAP_NOTICE_BODY,
   DEFAULT_POMO_CONFIG,
@@ -240,15 +243,33 @@ test("invite codes: generation and validation", () => {
   assert.equal(isValidInviteCode("GH-7K2QQ"), false);
 });
 
-test("isValidSubject: only accepts 0, 1, 2, 3", () => {
-  assert.equal(isValidSubject(0), true);
-  assert.equal(isValidSubject(1), true);
-  assert.equal(isValidSubject(2), true);
-  assert.equal(isValidSubject(3), true);
+test("isValidSubject: accepts 0 through 11 and rejects out of range", () => {
+  for (let i = 0; i <= 11; i++) {
+    assert.equal(isValidSubject(i), true);
+  }
 
   assert.equal(isValidSubject(-1), false);
-  assert.equal(isValidSubject(4), false);
+  assert.equal(isValidSubject(12), false);
   assert.equal(isValidSubject("1"), false);
   assert.equal(isValidSubject(null), false);
   assert.equal(isValidSubject(undefined), false);
+});
+
+test("validateSubjects and normalizeSubjects: validate bounds, colors, and JSON parsing", () => {
+  const valid = validateSubjects([
+    { id: 0, name: "Physics", color: "#F43F5E" },
+    { id: 4, name: "Organic Chem", color: "#10b981" },
+  ]);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.subjects?.[0].color, "#f43f5e");
+
+  assert.equal(validateSubjects([]).valid, false);
+  assert.equal(validateSubjects([{ id: 0, name: "Dup", color: "#ffffff" }, { id: 0, name: "Dup2", color: "#000000" }]).valid, false);
+  assert.equal(validateSubjects([{ id: 0, name: "BadColor", color: "red" }]).valid, false);
+  assert.equal(validateSubjects([{ id: 12, name: "OutOfRange", color: "#ffffff" }]).valid, false);
+
+  const parsed = normalizeSubjects(JSON.stringify([{ id: 2, name: "Calculus", color: "#3b82f6" }]));
+  assert.deepEqual(parsed, [{ id: 2, name: "Calculus", color: "#3b82f6" }]);
+  assert.deepEqual(normalizeSubjects("not-json"), DEFAULT_SUBJECTS);
+  assert.deepEqual(normalizeSubjects(null), DEFAULT_SUBJECTS);
 });

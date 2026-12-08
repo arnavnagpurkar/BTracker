@@ -5971,7 +5971,7 @@ function tagNew(name){ const id = "u"+Date.now().toString(36)+Math.floor(Math.ra
 const tagName = id => { const t = tagList().find(t=>t.id===id); return t ? t.n : id; };
 const actList = () => BUILT_ACTS.concat(S.x.acts||[]);
 const todayKey = () => dayKey(new Date());
-function dayKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function dayKey(d){ const s = new Date(d.getTime() - 3.5 * 3600000); return s.getFullYear()+"-"+String(s.getMonth()+1).padStart(2,"0")+"-"+String(s.getDate()).padStart(2,"0"); }
 
 /* solved-per-day counters, so Statistics can report a period */
 function bumpStat(sc, delta, loc, dayK){

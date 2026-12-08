@@ -3,20 +3,28 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
 import {
-  SUBJECT_NAMES,
   DEFAULT_POMO_CONFIG,
+  DEFAULT_SUBJECTS,
+  MAX_SUBJECTS,
   phases,
   pst,
   focSecs,
   getStudyDay,
 } from "@/lib/gh/rules";
-import type { PomoConfig } from "@/lib/gh/types";
+import type { PomoConfig, GhSubject } from "@/lib/gh/types";
 
-const SUBJECTS = [
-  { name: "Physics", color: "#f43f5e" },
-  { name: "Chemistry", color: "#f59e0b" },
-  { name: "Maths", color: "#3b82f6" },
-  { name: "Mock Test", color: "#8b5cf6" },
+const SUBJECT_COLOR_PRESETS = [
+  "#f43f5e",
+  "#f59e0b",
+  "#3b82f6",
+  "#8b5cf6",
+  "#10b981",
+  "#06b6d4",
+  "#ec4899",
+  "#ef4444",
+  "#84cc16",
+  "#f97316",
+  "#6366f1",
 ];
 
 const f2 = (n: number) => String(Math.floor(n)).padStart(2, "0");
@@ -31,9 +39,17 @@ const POMO_LIMITS: Record<keyof PomoConfig, [number, number]> = {
 };
 
 export default function FocusPage() {
-  const { profile, timerData, setTimerData, setIsStudying, refreshTimer } = useGrindhouse();
+  const { profile, setProfile, timerData, setTimerData, setIsStudying, refreshTimer } = useGrindhouse();
+
+  const subjects: GhSubject[] =
+    profile?.subjects && profile.subjects.length > 0 ? profile.subjects : DEFAULT_SUBJECTS;
 
   const [subject, setSubject] = useState(timerData?.running?.subject ?? 0);
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [editingSubjectId, setEditingSubjectId] = useState<number | null>(null);
+  const [modalSubjectName, setModalSubjectName] = useState("");
+  const [modalSubjectColor, setModalSubjectColor] = useState("#f43f5e");
+  const [savingSubjects, setSavingSubjects] = useState(false);
   const [mode, setMode] = useState<"free" | "pomo">(timerData?.running?.mode ?? "free");
   const [pomoCfg, setPomoCfg] = useState<PomoConfig>(timerData?.running?.pomo ?? DEFAULT_POMO_CONFIG);
   const [pomoInputs, setPomoInputs] = useState<Record<keyof PomoConfig, string>>({
@@ -252,6 +268,95 @@ export default function FocusPage() {
     lastPhaseRef.current = currentPhase;
   }, [elapsed, isRunning, mode, pomoCfg]);
 
+  const activeSubjectObj =
+    subjects.find((s) => s.id === subject) ?? subjects[0] ?? DEFAULT_SUBJECTS[0];
+  const currentSubjectName = activeSubjectObj.name;
+  const currentColor = activeSubjectObj.color;
+
+  useEffect(() => {
+    if (!subjects.some((s) => s.id === subject) && subjects.length > 0) {
+      setSubject(subjects[0].id);
+    }
+  }, [subjects, subject]);
+
+  const openAddSubjectModal = () => {
+    if (isRunning) return showToast("Stop the timer to edit subjects");
+    if (subjects.length >= MAX_SUBJECTS) {
+      return showToast(`Maximum ${MAX_SUBJECTS} subjects allowed`);
+    }
+    setEditingSubjectId(null);
+    setModalSubjectName("");
+    setModalSubjectColor(SUBJECT_COLOR_PRESETS[subjects.length % SUBJECT_COLOR_PRESETS.length]);
+    setSubjectModalOpen(true);
+  };
+
+  const openEditSubjectModal = (s: GhSubject) => {
+    if (isRunning) return showToast("Stop the timer to edit subjects");
+    setEditingSubjectId(s.id);
+    setModalSubjectName(s.name);
+    setModalSubjectColor(s.color);
+    setSubjectModalOpen(true);
+  };
+
+  const persistSubjects = async (nextSubjects: GhSubject[], nextSelectedId?: number) => {
+    setSavingSubjects(true);
+    try {
+      const res = await fetch("/api/gh/me", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subjects: nextSubjects }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.profile) setProfile(data.profile);
+        if (nextSelectedId !== undefined) setSubject(nextSelectedId);
+        setSubjectModalOpen(false);
+        showToast("Subjects updated");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Could not save subjects");
+      }
+    } catch {
+      showToast("Network error saving subjects");
+    } finally {
+      setSavingSubjects(false);
+    }
+  };
+
+  const handleSaveSubjectModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = modalSubjectName.trim();
+    if (!trimmed) {
+      return showToast("Enter a subject name");
+    }
+    if (editingSubjectId !== null) {
+      const next = subjects.map((s) =>
+        s.id === editingSubjectId ? { ...s, name: trimmed, color: modalSubjectColor } : s
+      );
+      await persistSubjects(next);
+    } else {
+      let nextId = -1;
+      for (let i = 0; i < MAX_SUBJECTS; i++) {
+        if (!subjects.some((s) => s.id === i)) {
+          nextId = i;
+          break;
+        }
+      }
+      if (nextId === -1) {
+        return showToast(`Maximum ${MAX_SUBJECTS} subjects allowed`);
+      }
+      const next = [...subjects, { id: nextId, name: trimmed, color: modalSubjectColor }];
+      await persistSubjects(next, nextId);
+    }
+  };
+
+  const handleRemoveSubject = async () => {
+    if (editingSubjectId === null || subjects.length <= 1) return;
+    const next = subjects.filter((s) => s.id !== editingSubjectId);
+    const nextSelected = subject === editingSubjectId ? next[0]?.id : subject;
+    await persistSubjects(next, nextSelected);
+  };
+
   const handleStart = async () => {
     try {
       const res = await fetch("/api/gh/timer", {
@@ -259,7 +364,7 @@ export default function FocusPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           action: "start",
-          subject,
+          subject: activeSubjectObj.id,
           mode,
           pomo: mode === "pomo" ? pomoCfg : undefined,
         }),
@@ -277,7 +382,7 @@ export default function FocusPage() {
         );
         setElapsed(0);
         lastPhaseRef.current = "";
-        showToast(`Started studying ${SUBJECTS[subject].name}`);
+        showToast(`Started studying ${currentSubjectName}`);
       } else {
         const err = await res.json().catch(() => ({}));
         showToast(err.error || "Could not start timer");
@@ -303,7 +408,7 @@ export default function FocusPage() {
         if (data.discarded) {
           showToast("Session ran past 5 hours and was removed.");
         } else {
-          showToast(`Saved ${fmt(data.seconds)} of ${SUBJECTS[subject].name}`);
+          showToast(`Saved ${fmt(data.seconds)} of ${currentSubjectName}`);
         }
         setElapsed(0);
         refreshTimer();
@@ -329,7 +434,7 @@ export default function FocusPage() {
   } else {
     arcFraction = (elapsed % 3600) / 3600;
     clockText = fmt(elapsed);
-    phaseText = isRunning ? `Studying ${SUBJECTS[subject].name}` : "Ready";
+    phaseText = isRunning ? `Studying ${currentSubjectName}` : "Ready";
   }
 
   const liveFocusSeconds =
@@ -339,7 +444,6 @@ export default function FocusPage() {
 
   // Arc stroke offset (816.8 is 2 * PI * 130)
   const arcDashOffset = 816.8 * (1 - (isRunning ? arcFraction : 0));
-  const currentColor = SUBJECTS[subject].color;
 
   return (
     <section className="view on" id="timer">
@@ -447,21 +551,58 @@ export default function FocusPage() {
           </div>
 
           {/* Subject Chips */}
-          <div className="chips">
-            {SUBJECTS.map((s, idx) => (
+          <div className="chips" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+            {subjects.map((s) => {
+              const isSelected = s.id === activeSubjectObj.id;
+              return (
+                <div
+                  key={s.id}
+                  className={`chip ${isSelected ? "on" : ""}`}
+                  style={{ "--c": s.color, padding: "6px 10px 6px 14px" } as any}
+                  onClick={() => {
+                    if (isRunning) return showToast("Stop the timer to change subject");
+                    setSubject(s.id);
+                  }}
+                >
+                  <i />
+                  <span>{s.name}</span>
+                  {!isRunning && (
+                    <button
+                      type="button"
+                      aria-label={`Edit ${s.name}`}
+                      title={`Edit ${s.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditSubjectModal(s);
+                      }}
+                      style={{
+                        background: "none",
+                        border: 0,
+                        padding: "0 2px",
+                        marginLeft: 2,
+                        cursor: "pointer",
+                        opacity: 0.65,
+                        fontSize: 12,
+                        lineHeight: 1,
+                        color: "inherit",
+                      }}
+                    >
+                      ✎
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {!isRunning && subjects.length < MAX_SUBJECTS && (
               <button
-                key={s.name}
-                className={`chip ${idx === subject ? "on" : ""}`}
-                style={{ "--c": s.color } as any}
-                onClick={() => {
-                  if (isRunning) return showToast("Stop the timer to change subject");
-                  setSubject(idx);
-                }}
+                type="button"
+                className="chip"
+                onClick={openAddSubjectModal}
+                aria-label="Add subject"
               >
-                <i />
-                {s.name}
+                + Add
               </button>
-            ))}
+            )}
           </div>
 
           {/* Action Button */}
@@ -470,7 +611,15 @@ export default function FocusPage() {
               Stop and save
             </button>
           ) : (
-            <button className="go" onClick={handleStart}>
+            <button
+              className="go"
+              onClick={handleStart}
+              style={{
+                background: currentColor,
+                color: "#ffffff",
+                boxShadow: `0 10px 26px -10px ${currentColor}`,
+              }}
+            >
               Start studying
             </button>
           )}
@@ -569,6 +718,140 @@ export default function FocusPage() {
           </div>
         </div>
       </div>
+
+      {/* Add / Edit Subject Modal */}
+      {subjectModalOpen && (
+        <div
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSubjectModalOpen(false);
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0, 0, 0, 0.6)",
+            backdropFilter: "blur(6px)",
+            WebkitBackdropFilter: "blur(6px)",
+            display: "grid",
+            placeItems: "center",
+            padding: 16,
+          }}
+        >
+          <form
+            onSubmit={handleSaveSubjectModal}
+            style={{
+              width: "min(420px, 92vw)",
+              borderRadius: 18,
+              padding: 22,
+              background: "var(--bg)",
+              border: "1px solid var(--edge)",
+              boxShadow: "0 24px 80px rgba(0, 0, 0, 0.55)",
+              color: "var(--ink)",
+            }}
+          >
+            <b style={{ fontSize: 16 }}>
+              {editingSubjectId !== null ? "Edit subject" : "Add subject"}
+            </b>
+            <div className="sub" style={{ margin: "4px 0 14px" }}>
+              Customize your study category name and accent color.
+            </div>
+
+            <label style={{ fontSize: 12, color: "var(--mute)", display: "flex", flexDirection: "column", gap: 4 }}>
+              Subject name
+              <input
+                type="text"
+                placeholder="e.g. Organic Chemistry"
+                value={modalSubjectName}
+                onChange={(e) => setModalSubjectName(e.target.value)}
+                maxLength={30}
+                autoFocus
+                required
+              />
+            </label>
+
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 12, color: "var(--mute)", marginBottom: 8 }}>Color</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                {SUBJECT_COLOR_PRESETS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Select color ${c}`}
+                    onClick={() => setModalSubjectColor(c)}
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: "50%",
+                      background: c,
+                      border:
+                        modalSubjectColor.toLowerCase() === c.toLowerCase()
+                          ? "2px solid var(--ink)"
+                          : "2px solid transparent",
+                      boxShadow:
+                        modalSubjectColor.toLowerCase() === c.toLowerCase()
+                          ? `0 0 0 2px var(--bg), 0 0 0 4px ${c}`
+                          : "none",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  />
+                ))}
+                <label
+                  title="Custom color"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    cursor: "pointer",
+                    fontSize: 12,
+                    color: "var(--mute)",
+                  }}
+                >
+                  <input
+                    type="color"
+                    value={modalSubjectColor}
+                    onChange={(e) => setModalSubjectColor(e.target.value)}
+                    style={{
+                      width: 28,
+                      height: 28,
+                      padding: 0,
+                      border: "1px solid var(--edge)",
+                      borderRadius: 8,
+                      background: "none",
+                      cursor: "pointer",
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="row" style={{ marginTop: 20, gap: 8 }}>
+              {editingSubjectId !== null && subjects.length > 1 && (
+                <button
+                  type="button"
+                  className="ibtn"
+                  style={{ color: "#f43f5e", borderColor: "rgba(244,63,94,.35)" }}
+                  disabled={savingSubjects}
+                  onClick={handleRemoveSubject}
+                >
+                  Remove
+                </button>
+              )}
+              <span className="sp" />
+              <button
+                type="button"
+                className="ibtn"
+                onClick={() => setSubjectModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="pbtn" disabled={savingSubjects}>
+                {savingSubjects ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <div className={`toast ${toastMessage ? "on" : ""}`}>{toastMessage}</div>
     </section>

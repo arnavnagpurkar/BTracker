@@ -13,14 +13,16 @@ const SCHEMA_STATEMENTS = [
     q_target int not null default 50,
     stats_hidden boolean not null default false,
     is_deleted boolean not null default false,
+    subjects jsonb,
     created_at timestamptz not null default now()
   )`,
   `alter table gh_profiles add column if not exists stats_hidden boolean not null default false`,
   `alter table gh_profiles add column if not exists is_deleted boolean not null default false`,
+  `alter table gh_profiles add column if not exists subjects jsonb`,
   `create table if not exists gh_sessions (
     id bigserial primary key,
     user_id text not null,
-    subject smallint not null check (subject between 0 and 3),
+    subject smallint not null check (subject between 0 and 11),
     mode text not null check (mode in ('free','pomo')),
     pomo jsonb,
     started_at timestamptz not null default now(),
@@ -29,6 +31,29 @@ const SCHEMA_STATEMENTS = [
     study_day date,
     status text not null default 'running' check (status in ('running','saved','discarded'))
   )`,
+  `do $$
+  declare c record;
+  begin
+    for c in
+      select conname
+      from pg_constraint
+      where conrelid = 'gh_sessions'::regclass
+        and contype = 'c'
+        and pg_get_constraintdef(oid) ilike '%subject%'
+        and pg_get_constraintdef(oid) not ilike '%11%'
+    loop
+      execute format('alter table gh_sessions drop constraint %I', c.conname);
+    end loop;
+    if not exists (
+      select 1 from pg_constraint
+      where conrelid = 'gh_sessions'::regclass
+        and contype = 'c'
+        and pg_get_constraintdef(oid) ilike '%subject%'
+        and pg_get_constraintdef(oid) ilike '%11%'
+    ) then
+      alter table gh_sessions add constraint gh_sessions_subject_check check (subject between 0 and 11);
+    end if;
+  end $$`,
   `create unique index if not exists gh_sessions_one_running on gh_sessions (user_id) where status = 'running'`,
   `create index if not exists gh_sessions_saved_day on gh_sessions (study_day, user_id) where status = 'saved'`,
   `create table if not exists gh_notices (

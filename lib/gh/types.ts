@@ -1,3 +1,9 @@
+export interface GhSubject {
+  id: number;
+  name: string;
+  color: string;
+}
+
 export interface GhProfile {
   userId: string;
   username: string;
@@ -9,6 +15,7 @@ export interface GhProfile {
   dailyGoalH: number;
   qTarget: number;
   statsHidden?: boolean;
+  subjects?: GhSubject[];
   createdAt: string;
 }
 

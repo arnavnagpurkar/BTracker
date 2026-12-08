@@ -8,6 +8,9 @@ import {
   validateDisplayName,
   validateAvatarHue,
   isValidISODate,
+  DEFAULT_SUBJECTS,
+  normalizeSubjects,
+  validateSubjects,
 } from "@/lib/gh/rules";
 import type { GhProfile } from "@/lib/gh/types";
 import { isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
@@ -32,6 +35,7 @@ function mapProfileRow(row: any): GhProfile {
     dailyGoalH: Number(row.daily_goal_h),
     qTarget: Number(row.q_target),
     statsHidden: Boolean(row.stats_hidden),
+    subjects: normalizeSubjects(row.subjects),
     createdAt: new Date(row.created_at).toISOString(),
   };
 }
@@ -199,6 +203,7 @@ export async function POST(req: NextRequest) {
         examDate: "2027-01-21",
         dailyGoalH: 8,
         qTarget: 50,
+        subjects: DEFAULT_SUBJECTS.map((s) => ({ ...s })),
         createdAt: new Date().toISOString(),
       },
     },
@@ -241,6 +246,7 @@ export async function PATCH(req: NextRequest) {
   let dailyGoalH = Number(current?.daily_goal_h || 8);
   let qTarget = Number(current?.q_target || 50);
   let statsHidden = Boolean(current?.stats_hidden ?? false);
+  let subjects = normalizeSubjects(current?.subjects);
 
   if (body.displayName !== undefined) {
     const dv = validateDisplayName(body.displayName);
@@ -301,23 +307,44 @@ export async function PATCH(req: NextRequest) {
     statsHidden = body.statsHidden;
   }
 
+  if (body.subjects !== undefined) {
+    const sv = validateSubjects(body.subjects);
+    if (!sv.valid || !sv.subjects) {
+      return errorResponse(sv.error || "Invalid subjects.", 400);
+    }
+    subjects = sv.subjects;
+  }
+
   try {
     const url = process.env.DATABASE_URL;
     if (url && !url.includes("@host/")) {
       const sql = db();
-      const updated = await sql`
-        update gh_profiles set
-          display_name = ${displayName},
-          avatar_hue = ${avatarHue},
-          avatar_url = ${avatarUrl},
-          exam_key = ${examKey},
-          exam_date = ${examDate},
-          daily_goal_h = ${dailyGoalH},
-          q_target = ${qTarget},
-          stats_hidden = ${statsHidden}
-        where user_id = ${userId}
-        returning *
-      `;
+      const updated = await sql.query(
+        `update gh_profiles set
+          display_name = $1,
+          avatar_hue = $2,
+          avatar_url = $3,
+          exam_key = $4,
+          exam_date = $5,
+          daily_goal_h = $6,
+          q_target = $7,
+          stats_hidden = $8,
+          subjects = $9::jsonb
+        where user_id = $10
+        returning *`,
+        [
+          displayName,
+          avatarHue,
+          avatarUrl,
+          examKey,
+          examDate,
+          dailyGoalH,
+          qTarget,
+          statsHidden,
+          JSON.stringify(subjects),
+          userId,
+        ]
+      );
       if (updated.length) {
         return jsonResponse({ profile: mapProfileRow(updated[0]) });
       }
@@ -336,6 +363,7 @@ export async function PATCH(req: NextRequest) {
   if (body.dailyGoalH !== undefined) devProf.dailyGoalH = dailyGoalH;
   if (body.qTarget !== undefined) devProf.qTarget = qTarget;
   if (body.statsHidden !== undefined) devProf.statsHidden = statsHidden;
+  if (body.subjects !== undefined) devProf.subjects = subjects;
 
   return jsonResponse({
     profile: devProf,

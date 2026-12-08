@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
-import { getStudyDay, getPeriodRange, isCapExceeded, focSecs, CAP_NOTICE_BODY } from "@/lib/gh/rules";
+import { getStudyDay, getPeriodRange, isCapExceeded, focSecs, CAP_NOTICE_BODY, normalizeSubjects } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured, syncDevProfileFromClerk, getDevGroupForUser } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ export async function GET(
       const sql = db();
 
       const profileRows = await sql`
-        select user_id, username, display_name, avatar_hue, avatar_url, stats_hidden
+        select user_id, username, display_name, avatar_hue, avatar_url, stats_hidden, subjects
         from gh_profiles
         where username = ${clean}
       `;
@@ -138,19 +138,19 @@ export async function GET(
           and status = 'saved'
         group by subject
       `;
-      const subjectBreakdownDay = [0, 0, 0, 0];
-      const subjectBreakdown = [0, 0, 0, 0];
-      const subjectBreakdownMonth = [0, 0, 0, 0];
+      const subjectBreakdownDay = new Array(12).fill(0);
+      const subjectBreakdown = new Array(12).fill(0);
+      const subjectBreakdownMonth = new Array(12).fill(0);
 
       for (const r of subjectRows) {
         const idx = Number(r.subject);
-        if (idx >= 0 && idx <= 3) {
+        if (idx >= 0 && idx < 12) {
           subjectBreakdownDay[idx] = Number(r.day_total || 0);
           subjectBreakdown[idx] = Number(r.week_total || 0);
           subjectBreakdownMonth[idx] = Number(r.month_total || 0);
         }
       }
-      if (live && liveSubject >= 0 && liveSubject <= 3) {
+      if (live && liveSubject >= 0 && liveSubject < 12) {
         subjectBreakdownDay[liveSubject] += liveFocus;
         subjectBreakdown[liveSubject] += liveFocus;
         subjectBreakdownMonth[liveSubject] += liveFocus;
@@ -224,6 +224,7 @@ export async function GET(
         streak,
         avgSessionSeconds,
         questionsToday,
+        subjects: normalizeSubjects(p.subjects),
         subjectBreakdown,
         subjectBreakdownDay,
         subjectBreakdownMonth,
@@ -292,7 +293,9 @@ export async function GET(
   let todaySec = 0;
   let weekSec = 0;
   let monthSec = 0;
-  const subjectBreakdown = [0, 0, 0, 0];
+  const subjectBreakdownDay = new Array(12).fill(0);
+  const subjectBreakdown = new Array(12).fill(0);
+  const subjectBreakdownMonth = new Array(12).fill(0);
   let savedCount = 0;
   let savedTotal = 0;
   const studiedDates = new Set<string>();
@@ -302,12 +305,18 @@ export async function GET(
       savedCount++;
       savedTotal += s.countedSeconds;
       studiedDates.add(s.studyDay);
-      if (s.studyDay === currentStudyDay) todaySec += s.countedSeconds;
+      if (s.studyDay === currentStudyDay) {
+        todaySec += s.countedSeconds;
+        if (s.subject >= 0 && s.subject < 12) subjectBreakdownDay[s.subject] += s.countedSeconds;
+      }
       if (s.studyDay >= weekRange.start && s.studyDay <= weekRange.end) {
         weekSec += s.countedSeconds;
-        if (s.subject >= 0 && s.subject <= 3) subjectBreakdown[s.subject] += s.countedSeconds;
+        if (s.subject >= 0 && s.subject < 12) subjectBreakdown[s.subject] += s.countedSeconds;
       }
-      if (s.studyDay >= monthRange.start && s.studyDay <= monthRange.end) monthSec += s.countedSeconds;
+      if (s.studyDay >= monthRange.start && s.studyDay <= monthRange.end) {
+        monthSec += s.countedSeconds;
+        if (s.subject >= 0 && s.subject < 12) subjectBreakdownMonth[s.subject] += s.countedSeconds;
+      }
     }
   }
 
@@ -315,7 +324,11 @@ export async function GET(
     todaySec += liveFocus;
     weekSec += liveFocus;
     monthSec += liveFocus;
-    if (liveSubject >= 0 && liveSubject <= 3) subjectBreakdown[liveSubject] += liveFocus;
+    if (liveSubject >= 0 && liveSubject < 12) {
+      subjectBreakdownDay[liveSubject] += liveFocus;
+      subjectBreakdown[liveSubject] += liveFocus;
+      subjectBreakdownMonth[liveSubject] += liveFocus;
+    }
     studiedDates.add(currentStudyDay);
   }
 
@@ -348,7 +361,10 @@ export async function GET(
     streak,
     avgSessionSeconds,
     questionsToday,
+    subjects: normalizeSubjects(targetProfile.subjects),
     subjectBreakdown,
+    subjectBreakdownDay,
+    subjectBreakdownMonth,
     inMyGroup,
   });
 }

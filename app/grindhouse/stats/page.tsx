@@ -4,9 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useGrindhouse } from "@/components/gh/GrindhouseContext";
-import { focSecs, getStudyDay, SUBJECT_NAMES } from "@/lib/gh/rules";
-
-const SUBJECT_COLORS = ["#f43f5e", "#f59e0b", "#3b82f6", "#8b5cf6"];
+import { focSecs, getStudyDay, DEFAULT_SUBJECTS } from "@/lib/gh/rules";
+import type { GhSubject } from "@/lib/gh/types";
 
 export default function StatsPage() {
   const { user } = useUser();
@@ -80,6 +79,9 @@ export default function StatsPage() {
     }
   };
 
+  const subjects: GhSubject[] =
+    profile?.subjects && profile.subjects.length > 0 ? profile.subjects : DEFAULT_SUBJECTS;
+
   const rawBreakdown =
     period === "d"
       ? userStats?.subjectBreakdownDay
@@ -87,16 +89,17 @@ export default function StatsPage() {
       ? userStats?.subjectBreakdownMonth
       : userStats?.subjectBreakdown;
 
-  const breakdown: number[] = Array.isArray(rawBreakdown) ? rawBreakdown : new Array(4).fill(0);
+  const breakdown: number[] = Array.isArray(rawBreakdown) ? rawBreakdown : new Array(12).fill(0);
   const periodTitle = period === "d" ? "Today" : period === "m" ? "This Month" : "This Week";
   const periodSub = period === "d" ? "today" : period === "m" ? "this month" : "this week";
 
-  const totalSubSec = breakdown.reduce((a, b) => a + b, 0);
+  const totalSubSec = subjects.reduce((sum, s) => sum + (breakdown[s.id] || 0), 0);
   let chartAngle = 0;
-  const chartStops = breakdown.map((seconds, index) => {
+  const chartStops = subjects.map((s) => {
+    const seconds = breakdown[s.id] || 0;
     const start = chartAngle;
     chartAngle += totalSubSec > 0 ? (seconds / totalSubSec) * 360 : 0;
-    return `${SUBJECT_COLORS[index]} ${start}deg ${chartAngle}deg`;
+    return `${s.color} ${start}deg ${chartAngle}deg`;
   });
   const chartBackground =
     totalSubSec > 0 ? `conic-gradient(${chartStops.join(", ")})` : "var(--hi)";
@@ -268,13 +271,13 @@ export default function StatsPage() {
           <div className="card">
             <h3 style={{ margin: "0 0 12px" }}>Subject Balance ({periodTitle})</h3>
             <div className="grid" style={{ gap: 10 }}>
-              {SUBJECT_NAMES.map((name, idx) => {
-                const sec = breakdown[idx] || 0;
+              {subjects.map((s) => {
+                const sec = breakdown[s.id] || 0;
                 const pct = totalSubSec > 0 ? Math.round((sec / totalSubSec) * 100) : 0;
                 return (
-                  <div key={name}>
+                  <div key={s.id}>
                     <div className="row" style={{ marginBottom: 4 }}>
-                      <span style={{ fontWeight: 500 }}>{name}</span>
+                      <span style={{ fontWeight: 500 }}>{s.name}</span>
                       <span className="sp" />
                       <span className="sub">
                         {(sec / 3600).toFixed(1)} h ({pct}%)
@@ -284,7 +287,7 @@ export default function StatsPage() {
                       <i
                         style={{
                           width: `${pct}%`,
-                          background: SUBJECT_COLORS[idx],
+                          background: s.color,
                         }}
                       />
                     </div>
@@ -300,9 +303,9 @@ export default function StatsPage() {
               <div
                 className="donut"
                 role="img"
-                aria-label={`${periodTitle} subject time distribution. ${SUBJECT_NAMES.map(
-                  (name, index) =>
-                    `${name}: ${((breakdown[index] || 0) / 3600).toFixed(1)} hours`
+                aria-label={`${periodTitle} subject time distribution. ${subjects.map(
+                  (s) =>
+                    `${s.name}: ${((breakdown[s.id] || 0) / 3600).toFixed(1)} hours`
                 ).join(", ")}.`}
                 style={{ background: chartBackground }}
               />
@@ -312,17 +315,17 @@ export default function StatsPage() {
               </div>
             </div>
             <div className="subject-legend">
-              {SUBJECT_NAMES.map((name, index) => {
-                const seconds = breakdown[index] || 0;
+              {subjects.map((s) => {
+                const seconds = breakdown[s.id] || 0;
                 const percent =
                   totalSubSec > 0
                     ? Math.round((seconds / totalSubSec) * 100)
                     : 0;
                 return (
-                  <div className="subject-legend-row" key={name}>
+                  <div className="subject-legend-row" key={s.id}>
                     <span className="subject-legend-label">
-                      <i style={{ background: SUBJECT_COLORS[index] }} />
-                      {name}
+                      <i style={{ background: s.color }} />
+                      {s.name}
                     </span>
                     <span className="sub">
                       {(seconds / 3600).toFixed(1)} h · {percent}%

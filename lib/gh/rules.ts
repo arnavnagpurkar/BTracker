@@ -1,4 +1,4 @@
-import type { PomoConfig } from "./types";
+import type { PomoConfig, GhSubject } from "./types";
 
 export const RESERVED_USERNAMES = new Set([
   "admin",
@@ -78,8 +78,74 @@ export const DEFAULT_POMO_CONFIG: PomoConfig = {
 
 export const SUBJECT_NAMES = ["Physics", "Chemistry", "Maths", "Mock Test"] as const;
 
+export const MAX_SUBJECTS = 12;
+
+export const DEFAULT_SUBJECTS: GhSubject[] = [
+  { id: 0, name: "Physics", color: "#f43f5e" },
+  { id: 1, name: "Chemistry", color: "#f59e0b" },
+  { id: 2, name: "Maths", color: "#3b82f6" },
+  { id: 3, name: "Mock Test", color: "#8b5cf6" },
+];
+
 export function isValidSubject(s: unknown): s is number {
-  return typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 3;
+  return typeof s === "number" && Number.isInteger(s) && s >= 0 && s < MAX_SUBJECTS;
+}
+
+export function validateSubjects(
+  input: unknown
+): { valid: boolean; subjects?: GhSubject[]; error?: string } {
+  if (!Array.isArray(input)) {
+    return { valid: false, error: "Subjects must be an array." };
+  }
+  if (input.length < 1 || input.length > MAX_SUBJECTS) {
+    return { valid: false, error: `Must have between 1 and ${MAX_SUBJECTS} subjects.` };
+  }
+  const seenIds = new Set<number>();
+  const normalized: GhSubject[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") {
+      return { valid: false, error: "Invalid subject entry." };
+    }
+    const { id, name, color } = item as Record<string, unknown>;
+    if (typeof id !== "number" || !Number.isInteger(id) || id < 0 || id >= MAX_SUBJECTS) {
+      return { valid: false, error: `Subject id must be an integer between 0 and ${MAX_SUBJECTS - 1}.` };
+    }
+    if (seenIds.has(id)) {
+      return { valid: false, error: "Duplicate subject id." };
+    }
+    seenIds.add(id);
+
+    if (typeof name !== "string") {
+      return { valid: false, error: "Subject name must be a string." };
+    }
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 30) {
+      return { valid: false, error: "Subject name must be between 1 and 30 characters." };
+    }
+
+    if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) {
+      return { valid: false, error: "Subject color must be a 6-digit hex color (e.g. #f43f5e)." };
+    }
+
+    normalized.push({ id, name: trimmed, color: color.trim().toLowerCase() });
+  }
+  return { valid: true, subjects: normalized };
+}
+
+export function normalizeSubjects(input: unknown): GhSubject[] {
+  let parsed = input;
+  if (typeof input === "string") {
+    try {
+      parsed = JSON.parse(input);
+    } catch {
+      return DEFAULT_SUBJECTS.map((s) => ({ ...s }));
+    }
+  }
+  const v = validateSubjects(parsed);
+  if (v.valid && v.subjects) {
+    return v.subjects;
+  }
+  return DEFAULT_SUBJECTS.map((s) => ({ ...s }));
 }
 
 export function validateUsername(username: unknown): { valid: boolean; error?: string } {
@@ -150,7 +216,7 @@ export function getStudyDay(dateInput?: Date | string | number): string {
       ? new Date(dateInput).getTime()
       : dateInput.getTime();
 
-  const shiftedMs = time + 2.5 * 3600 * 1000; // +2 hours 30 mins
+  const shiftedMs = time + 2.0 * 3600 * 1000; // +2 hours 00 mins (03:30 IST reset)
   const d = new Date(shiftedMs);
   const year = d.getUTCFullYear();
   const month = String(d.getUTCMonth() + 1).padStart(2, "0");
