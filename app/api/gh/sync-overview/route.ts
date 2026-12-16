@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { requireAuthUser, jsonResponse } from "@/lib/gh/http";
-import { getStudyDay, isCapExceeded, focSecs, normalizeSubjects, DEFAULT_SUBJECTS } from "@/lib/gh/rules";
+import { getStudyDay, isCapExceeded, focSecs, normalizeSubjects, DEFAULT_SUBJECTS, toDateKey } from "@/lib/gh/rules";
 import type { GhSubject } from "@/lib/gh/types";
 import { getDevStore } from "@/lib/gh/devStore";
 
@@ -48,7 +48,8 @@ export async function GET() {
         order by started_at asc
       `;
       for (const r of savedRows) {
-        const d = String(r.study_day).slice(0, 10);
+        const d = toDateKey(r.study_day);
+        if (!d) continue;
         const sec = Number(r.counted_seconds || 0);
         const min = Math.max(1, Math.round(sec / 60));
         if (d === currentStudyDay) todaySec += sec;
@@ -108,7 +109,7 @@ export async function GET() {
         order by study_day desc
         limit 60
       `;
-      const studiedDates = new Set(distinctDays.map((d: any) => String(d.study_day).slice(0, 10)));
+      const studiedDates = new Set(distinctDays.map((d: any) => toDateKey(d.study_day)).filter(Boolean));
       if (todaySec > 0) studiedDates.add(currentStudyDay);
 
       let checkDate = new Date(`${currentStudyDay}T00:00:00.000Z`);
@@ -127,7 +128,8 @@ export async function GET() {
           and study_day >= current_date - interval '60 days'
       `;
       for (const r of pastQuestions) {
-        const d = String(r.study_day).slice(0, 10);
+        const d = toDateKey(r.study_day);
+        if (!d) continue;
         if (!history[d]) history[d] = { min: 0, q: 0 };
         history[d].q = Number(r.n || 0);
       }

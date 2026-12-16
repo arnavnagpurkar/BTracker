@@ -139,8 +139,8 @@ const CLOUD = {
           else console.warn("[BTracker] Could not sync daily questions with Grindhouse:", questionResponse.status);
         }
       }
-      const onOverview = location.hash === "#/ov" || (typeof VIEW !== "undefined" && VIEW && VIEW.name === "ov");
-      if (!force && !onOverview) return;
+      const onSyncView = location.hash === "#/ov" || location.hash === "#/stats" || location.hash === "#/goals" || (typeof VIEW !== "undefined" && VIEW && (VIEW.name === "ov" || VIEW.name === "stats" || VIEW.name === "goals"));
+      if (!force && !onSyncView) return;
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         const syncData = await r.json();
