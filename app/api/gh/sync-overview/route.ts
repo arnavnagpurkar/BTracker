@@ -124,7 +124,7 @@ export async function GET() {
         select study_day, n
         from gh_questions
         where user_id = ${userId}
-          and study_day >= current_date - interval '14 days'
+          and study_day >= current_date - interval '60 days'
       `;
       for (const r of pastQuestions) {
         const d = String(r.study_day).slice(0, 10);
@@ -161,6 +161,13 @@ export async function GET() {
         }
       }
       todayQuestions = store.questions.get(`${userId}:${currentStudyDay}`) ?? 0;
+      for (const [k, n] of store.questions.entries()) {
+        if (k.startsWith(`${userId}:`)) {
+          const d = k.slice(userId.length + 1);
+          if (!history[d]) history[d] = { min: 0, q: 0 };
+          history[d].q = Number(n || 0);
+        }
+      }
       if (todaySec > 0) streak = 1;
     }
   } catch (err) {

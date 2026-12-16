@@ -108,9 +108,22 @@ edit("periodRange range noon",
 edit("month calendar cell noon",
   'for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d));',
   'for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d, 12, 0, 0));');
+edit("periodRange month noon",
+  'const s = new Date(a.getFullYear(), a.getMonth(), 1), e = new Date(a.getFullYear(), a.getMonth()+1, 0);\n  return {from:s, to:e, label:s.toLocaleString(undefined,{month:"long", year:"numeric"})};',
+  'const s = new Date(a.getFullYear(), a.getMonth(), 1, 12, 0, 0), e = new Date(a.getFullYear(), a.getMonth()+1, 0, 12, 0, 0);\n  return {from:s, to:e, label:s.toLocaleString(undefined,{month:"long", year:"numeric"})};',
+  2);
+edit("goalRange noon anchor",
+  'const a = new Date(goalView.anchor); a.setHours(0,0,0,0);',
+  'const a = new Date(goalView.anchor); a.setHours(12,0,0,0);');
+edit("goalRange range noon",
+  'const f = goalView.from ? new Date(goalView.from+"T00:00:00") : a;\n    const t = goalView.to ? new Date(goalView.to+"T00:00:00") : a;',
+  'const f = goalView.from ? new Date(goalView.from+"T12:00:00") : a;\n    const t = goalView.to ? new Date(goalView.to+"T12:00:00") : a;');
 edit("clampFrom noon",
   'const fd = new Date(f+"T00:00:00");',
   'const fd = new Date(f+"T12:00:00");');
+edit("computeMetrics noon and Grindhouse questions",
+  '  const totalQ = Object.values(solved).reduce((a,b)=>a+b,0);\n  const today = new Date(); today.setHours(0,0,0,0);\n  const endReal = to > today ? today : to;\n  const first = firstDataDay();\n  let startReal = from;\n  if(first){ const f = new Date(first+"T00:00:00"); if(f > startReal) startReal = f; }',
+  '  let totalQ = Object.values(solved).reduce((a,b)=>a+b,0);\n  if(!subs){\n    const gh = (typeof window !== "undefined" && window.__GH_SYNC__) || null;\n    const ghHist = (gh && gh.history) || (typeof S !== "undefined" && S.x && S.x.ghHistory) || {};\n    const qDays = new Set(Object.keys(ghHist));\n    if(gh && gh.currentStudyDay) qDays.add(gh.currentStudyDay);\n    qDays.forEach(k=>{\n      if(!inRange(k,from,to)) return;\n      const ghQ = (gh && k===gh.currentStudyDay && typeof gh.todayQuestions==="number") ? gh.todayQuestions : ((ghHist[k]&&ghHist[k].q)||0);\n      const btQ = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);\n      if(ghQ > btQ) totalQ += (ghQ - btQ);\n    });\n  }\n  const today = new Date(); today.setHours(12,0,0,0);\n  const endReal = to > today ? today : to;\n  const first = firstDataDay();\n  let startReal = from;\n  if(first){ const f = new Date(first+"T12:00:00"); if(f > startReal) startReal = f; }');
 
 // 5e. Resolve custom Grindhouse subject names and colors in BTracker Statistics
 edit("custom Grindhouse subjects in activityColor/activityName",

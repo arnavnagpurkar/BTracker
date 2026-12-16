@@ -185,6 +185,9 @@ const CLOUD = {
             markDirty();
           }
         }
+        if (syncData.history && S && S.x) {
+          S.x.ghHistory = syncData.history;
+        }
         window.__GH_SYNC__ = {
           ...syncData,
           todayMinutes: Number(syncData.liveMinutes || 0),
@@ -223,8 +226,12 @@ const CLOUD = {
             markDirty();
           }
         }
-        if (addedSessions > 0 && typeof render === "function") {
+        if ((addedSessions > 0 || updatedSessions > 0) && typeof render === "function") {
           render();
+        } else if (typeof VIEW !== "undefined" && VIEW && VIEW.name === "stats" && typeof viewStats === "function") {
+          viewStats();
+        } else if (typeof VIEW !== "undefined" && VIEW && VIEW.name === "goals" && typeof viewGoals === "function") {
+          viewGoals();
         } else if (onOverview && typeof viewOverview === "function") {
           viewOverview();
         }

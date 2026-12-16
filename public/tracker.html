@@ -6749,6 +6749,9 @@ const CLOUD = {
             markDirty();
           }
         }
+        if (syncData.history && S && S.x) {
+          S.x.ghHistory = syncData.history;
+        }
         window.__GH_SYNC__ = {
           ...syncData,
           todayMinutes: Number(syncData.liveMinutes || 0),
@@ -6787,8 +6790,12 @@ const CLOUD = {
             markDirty();
           }
         }
-        if (addedSessions > 0 && typeof render === "function") {
+        if ((addedSessions > 0 || updatedSessions > 0) && typeof render === "function") {
           render();
+        } else if (typeof VIEW !== "undefined" && VIEW && VIEW.name === "stats" && typeof viewStats === "function") {
+          viewStats();
+        } else if (typeof VIEW !== "undefined" && VIEW && VIEW.name === "goals" && typeof viewGoals === "function") {
+          viewGoals();
         } else if (onOverview && typeof viewOverview === "function") {
           viewOverview();
         }
@@ -8517,7 +8524,7 @@ function periodRange(){
                 : {from:t, to:f, label:dayKey(t)+" to "+dayKey(f)};
   }
   if(statView.mode==="deadline") return deadlineRange(statView.dl, a);
-  const s = new Date(a.getFullYear(), a.getMonth(), 1), e = new Date(a.getFullYear(), a.getMonth()+1, 0);
+  const s = new Date(a.getFullYear(), a.getMonth(), 1, 12, 0, 0), e = new Date(a.getFullYear(), a.getMonth()+1, 0, 12, 0, 0);
   return {from:s, to:e, label:s.toLocaleString(undefined,{month:"long", year:"numeric"})};
 }
 function dlStart(d){ return d.start || d.made || d.date; }
@@ -8589,12 +8596,24 @@ function computeMetrics(from, to, subs, dlId){
   });
   wrongCount = fmtN(wrongCount); Object.keys(wrongTags).forEach(k=>wrongTags[k] = fmtN(wrongTags[k]));
   const totalMin = Object.values(mins).reduce((a,b)=>a+b,0);
-  const totalQ = Object.values(solved).reduce((a,b)=>a+b,0);
-  const today = new Date(); today.setHours(0,0,0,0);
+  let totalQ = Object.values(solved).reduce((a,b)=>a+b,0);
+  if(!subs){
+    const gh = (typeof window !== "undefined" && window.__GH_SYNC__) || null;
+    const ghHist = (gh && gh.history) || (typeof S !== "undefined" && S.x && S.x.ghHistory) || {};
+    const qDays = new Set(Object.keys(ghHist));
+    if(gh && gh.currentStudyDay) qDays.add(gh.currentStudyDay);
+    qDays.forEach(k=>{
+      if(!inRange(k,from,to)) return;
+      const ghQ = (gh && k===gh.currentStudyDay && typeof gh.todayQuestions==="number") ? gh.todayQuestions : ((ghHist[k]&&ghHist[k].q)||0);
+      const btQ = Object.values(S.stat[k]||{}).reduce((a,b)=>a+b,0);
+      if(ghQ > btQ) totalQ += (ghQ - btQ);
+    });
+  }
+  const today = new Date(); today.setHours(12,0,0,0);
   const endReal = to > today ? today : to;
   const first = firstDataDay();
   let startReal = from;
-  if(first){ const f = new Date(first+"T00:00:00"); if(f > startReal) startReal = f; }
+  if(first){ const f = new Date(first+"T12:00:00"); if(f > startReal) startReal = f; }
   const spanDays = Math.max(1, Math.round((endReal-startReal)/86400000)+1);
   const dayHas = {};
   sessions.forEach(l=>{ dayHas[dayKey(new Date(l[0]*60000))] = true; });
@@ -10178,7 +10197,7 @@ function deriveMarkRow(row, col, tr){
 let goalView = {mode:"week", anchor:new Date(), from:"", to:"", dl:""};
 
 function goalRange(){
-  const a = new Date(goalView.anchor); a.setHours(0,0,0,0);
+  const a = new Date(goalView.anchor); a.setHours(12,0,0,0);
   if(goalView.mode==="day") return {from:a, to:a, label:a.toDateString()};
   if(goalView.mode==="week"){
     const s = new Date(a); s.setDate(a.getDate()-((a.getDay()+6)%7));
@@ -10186,12 +10205,12 @@ function goalRange(){
     return {from:s, to:e, label:"Week of "+s.toDateString()};
   }
   if(goalView.mode==="range"){
-    const f = goalView.from ? new Date(goalView.from+"T00:00:00") : a;
-    const t = goalView.to ? new Date(goalView.to+"T00:00:00") : a;
+    const f = goalView.from ? new Date(goalView.from+"T12:00:00") : a;
+    const t = goalView.to ? new Date(goalView.to+"T12:00:00") : a;
     return f<=t ? {from:f, to:t, label:dayKey(f)+" to "+dayKey(t)} : {from:t, to:f, label:dayKey(t)+" to "+dayKey(f)};
   }
   if(goalView.mode==="deadline") return deadlineRange(goalView.dl, a);
-  const s = new Date(a.getFullYear(), a.getMonth(), 1), e = new Date(a.getFullYear(), a.getMonth()+1, 0);
+  const s = new Date(a.getFullYear(), a.getMonth(), 1, 12, 0, 0), e = new Date(a.getFullYear(), a.getMonth()+1, 0, 12, 0, 0);
   return {from:s, to:e, label:s.toLocaleString(undefined,{month:"long", year:"numeric"})};
 }
 const goalTargets = () => (S.goals[goalView.mode] || S.goals.week);
