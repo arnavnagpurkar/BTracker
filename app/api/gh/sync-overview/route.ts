@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
 import { requireAuthUser, jsonResponse } from "@/lib/gh/http";
-import { getStudyDay, isCapExceeded, focSecs } from "@/lib/gh/rules";
+import { getStudyDay, isCapExceeded, focSecs, normalizeSubjects, DEFAULT_SUBJECTS } from "@/lib/gh/rules";
+import type { GhSubject } from "@/lib/gh/types";
 import { getDevStore } from "@/lib/gh/devStore";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET() {
   let todayQuestions = 0;
   let dailyGoalH: number | null = null;
   let qTarget: number | null = null;
+  let subjects: GhSubject[] = DEFAULT_SUBJECTS.map((s) => ({ ...s }));
   let streak = 0;
   const history: Record<string, { min: number; q: number }> = {};
   const sessions: Array<{
@@ -91,11 +93,12 @@ export async function GET() {
       }
 
       const profileGoals = await sql`
-        select daily_goal_h, q_target from gh_profiles where user_id = ${userId}
+        select daily_goal_h, q_target, subjects from gh_profiles where user_id = ${userId}
       `;
       if (profileGoals.length > 0) {
         dailyGoalH = Number(profileGoals[0].daily_goal_h);
         qTarget = Number(profileGoals[0].q_target);
+        subjects = normalizeSubjects(profileGoals[0].subjects);
       }
       // 4. Streak calculation
       const distinctDays = await sql`
@@ -134,6 +137,7 @@ export async function GET() {
       if (profile) {
         dailyGoalH = profile.dailyGoalH;
         qTarget = profile.qTarget;
+        subjects = normalizeSubjects(profile.subjects);
       }
       for (const s of store.sessions) {
         if (s.userId === userId && s.status === "saved" && s.countedSeconds >= 60) {
@@ -177,6 +181,7 @@ export async function GET() {
     todayQuestions,
     dailyGoalH,
     qTarget,
+    subjects,
     streak,
     history,
     sessions,

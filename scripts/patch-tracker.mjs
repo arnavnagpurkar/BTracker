@@ -98,6 +98,25 @@ edit("redirect study route to overview",
   'if(r.s==="study"){ VIEW={name:"study"}; setAccent(null); paintTabs(); fab.hidden=true; return viewStudy(); }',
   'if(r.s==="study"){ location.replace("#/ov"); return; }');
 
+// 5d. Fix +1 day shift in Statistics caused by midnight (00:00) - 3.5h in dayKey()
+edit("periodRange noon anchor",
+  'const a = new Date(statView.anchor); a.setHours(0,0,0,0);',
+  'const a = new Date(statView.anchor); a.setHours(12,0,0,0);');
+edit("periodRange range noon",
+  'const f = statView.from ? new Date(statView.from+"T00:00:00") : a;\n    const t = statView.to ? new Date(statView.to+"T00:00:00") : a;',
+  'const f = statView.from ? new Date(statView.from+"T12:00:00") : a;\n    const t = statView.to ? new Date(statView.to+"T12:00:00") : a;');
+edit("month calendar cell noon",
+  'for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d));',
+  'for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d, 12, 0, 0));');
+edit("clampFrom noon",
+  'const fd = new Date(f+"T00:00:00");',
+  'const fd = new Date(f+"T12:00:00");');
+
+// 5e. Resolve custom Grindhouse subject names and colors in BTracker Statistics
+edit("custom Grindhouse subjects in activityColor/activityName",
+  'function activityColor(id){\n  const sub = subjOf(id); if(sub) return sub.accent;\n  const a = actList().find(a=>a.id===id); if(a) return a.c;\n  return id==="sr" ? "#ff5f6d" : "#7aa2ff";\n}\nfunction activityName(id){\n  const sub = subjOf(id); if(sub) return sub.name;\n  const a = actList().find(a=>a.id===id); if(a) return a.n;\n  return id==="sr" ? "Speedrun" : "Study";   /* sessions logged before it was removed */\n}',
+  'function ghSubjOf(id){\n  if(typeof id !== "string" || !id.startsWith("gh_")) return null;\n  const sid = Number(id.slice(3));\n  const list = (typeof window !== "undefined" && window.__GH_SUBJECTS__) || (typeof S !== "undefined" && S.x && S.x.ghSubjects) || [];\n  return list.find(x => Number(x.id) === sid) || null;\n}\nfunction activityColor(id){\n  const gs = ghSubjOf(id); if(gs && gs.color) return gs.color;\n  const sub = subjOf(id); if(sub) return sub.accent;\n  const a = actList().find(a=>a.id===id); if(a) return a.c;\n  return id==="sr" ? "#ff5f6d" : "#7aa2ff";\n}\nfunction activityName(id){\n  const gs = ghSubjOf(id); if(gs && gs.name) return gs.name;\n  const sub = subjOf(id); if(sub) return sub.name;\n  const a = actList().find(a=>a.id===id); if(a) return a.n;\n  return id==="sr" ? "Speedrun" : "Study";   /* sessions logged before it was removed */\n}');
+
 // 6. new cloud-save dialog (declared last, so it replaces the old Save dialog)
 edit("save dialog", "</script>\n</body>",
   snip("save-modal.js") +

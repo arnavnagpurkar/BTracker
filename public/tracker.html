@@ -6708,20 +6708,43 @@ const CLOUD = {
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         const syncData = await r.json();
+        if (Array.isArray(syncData.subjects)) {
+          window.__GH_SUBJECTS__ = syncData.subjects;
+          if (S && S.x) S.x.ghSubjects = syncData.subjects;
+        }
         let addedSessions = 0;
+        let updatedSessions = 0;
         if (Array.isArray(syncData.sessions) && Array.isArray(S.log)) {
           const syncedIds = (S.x && S.x.ghSyncedIds) || (S.x.ghSyncedIds = {});
-          const subMap = ["P", "C", "M", "O"];
+          const ghSubjects = Array.isArray(syncData.subjects) ? syncData.subjects : [];
+          const defaultNames = { 0: "Physics", 1: "Chemistry", 2: "Maths" };
+          const defaultKeys = { 0: "P", 1: "C", 2: "M" };
+          const resolveSubKey = (subId) => {
+            const id = Number(subId);
+            const subj = ghSubjects.find(x => Number(x.id) === id);
+            if (id >= 0 && id <= 2 && (!subj || subj.name === defaultNames[id])) {
+              return defaultKeys[id];
+            }
+            return "gh_" + id;
+          };
           for (const gs of syncData.sessions) {
-            if (!gs || !gs.id || syncedIds[gs.id]) continue;
+            if (!gs || !gs.id) continue;
             const epochMin = Math.floor(Number(gs.startedAtMs || Date.now()) / 60000);
             const durMin = Math.max(1, Math.round(Number(gs.minutes || 0)));
-            const subKey = subMap[Number(gs.subject)] || "O";
+            const subKey = resolveSubKey(gs.subject);
+            if (syncedIds[gs.id]) {
+              const existing = S.log.find(l => l[0] === epochMin && l[1] === durMin && l[2] !== subKey);
+              if (existing) {
+                existing[2] = subKey;
+                updatedSessions++;
+              }
+              continue;
+            }
             S.log.push([epochMin, durMin, subKey, ""]);
             syncedIds[gs.id] = 1;
             addedSessions++;
           }
-          if (addedSessions > 0) {
+          if (addedSessions > 0 || updatedSessions > 0) {
             S.log.sort((a, b) => a[0] - b[0]);
             markDirty();
           }
@@ -8162,12 +8185,20 @@ function fmtClock(s){
   return h ? h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")
            : m+":"+String(sec).padStart(2,"0");
 }
+function ghSubjOf(id){
+  if(typeof id !== "string" || !id.startsWith("gh_")) return null;
+  const sid = Number(id.slice(3));
+  const list = (typeof window !== "undefined" && window.__GH_SUBJECTS__) || (typeof S !== "undefined" && S.x && S.x.ghSubjects) || [];
+  return list.find(x => Number(x.id) === sid) || null;
+}
 function activityColor(id){
+  const gs = ghSubjOf(id); if(gs && gs.color) return gs.color;
   const sub = subjOf(id); if(sub) return sub.accent;
   const a = actList().find(a=>a.id===id); if(a) return a.c;
   return id==="sr" ? "#ff5f6d" : "#7aa2ff";
 }
 function activityName(id){
+  const gs = ghSubjOf(id); if(gs && gs.name) return gs.name;
   const sub = subjOf(id); if(sub) return sub.name;
   const a = actList().find(a=>a.id===id); if(a) return a.n;
   return id==="sr" ? "Speedrun" : "Study";   /* sessions logged before it was removed */
@@ -8472,7 +8503,7 @@ let statView = {mode:"month", anchor:new Date(), from:"", to:"", dl:"",
   scatter:{subs:null, min:5}, chap:{subs:null},
   cmp:{aMode:"dates", aFrom:"", aTo:"", aDl:"", bMode:"prev", bFrom:"", bTo:"", bDl:""}};
 function periodRange(){
-  const a = new Date(statView.anchor); a.setHours(0,0,0,0);
+  const a = new Date(statView.anchor); a.setHours(12,0,0,0);
   if(statView.mode==="day") return {from:a, to:a, label:a.toDateString()};
   if(statView.mode==="week"){
     const s = new Date(a); s.setDate(a.getDate()-((a.getDay()+6)%7));
@@ -8480,8 +8511,8 @@ function periodRange(){
     return {from:s, to:e, label:"Week of "+s.toDateString()};
   }
   if(statView.mode==="range"){
-    const f = statView.from ? new Date(statView.from+"T00:00:00") : a;
-    const t = statView.to ? new Date(statView.to+"T00:00:00") : a;
+    const f = statView.from ? new Date(statView.from+"T12:00:00") : a;
+    const t = statView.to ? new Date(statView.to+"T12:00:00") : a;
     return f<=t ? {from:f, to:t, label:dayKey(f)+" to "+dayKey(t)}
                 : {from:t, to:f, label:dayKey(t)+" to "+dayKey(f)};
   }
@@ -8522,7 +8553,7 @@ function firstEntryDay(){
 /* averages should not be spread over days that predate the app */
 function clampFrom(from){
   const f = firstEntryDay(); if(!f) return from;
-  const fd = new Date(f+"T00:00:00");
+  const fd = new Date(f+"T12:00:00");
   return from < fd ? fd : from;
 }
 /* averages should not be diluted by days before you ever opened the app */
@@ -8637,7 +8668,7 @@ function viewStats(){
     if(statView.mode==="month"){
       const lead = (new Date(from.getFullYear(), from.getMonth(), 1).getDay()+6)%7;
       for(let i=0;i<lead;i++) cells.push(null);
-      for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d));
+      for(let d=1;d<=to.getDate();d++) cells.push(new Date(from.getFullYear(), from.getMonth(), d, 12, 0, 0));
     } else {
       for(let i=0;i<7;i++){ const dt=new Date(from); dt.setDate(from.getDate()+i); cells.push(dt); }
     }

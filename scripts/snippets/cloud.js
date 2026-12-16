@@ -144,20 +144,43 @@ const CLOUD = {
       const r = await fetch("/api/gh/sync-overview", { cache: "no-store" });
       if (r.ok) {
         const syncData = await r.json();
+        if (Array.isArray(syncData.subjects)) {
+          window.__GH_SUBJECTS__ = syncData.subjects;
+          if (S && S.x) S.x.ghSubjects = syncData.subjects;
+        }
         let addedSessions = 0;
+        let updatedSessions = 0;
         if (Array.isArray(syncData.sessions) && Array.isArray(S.log)) {
           const syncedIds = (S.x && S.x.ghSyncedIds) || (S.x.ghSyncedIds = {});
-          const subMap = ["P", "C", "M", "O"];
+          const ghSubjects = Array.isArray(syncData.subjects) ? syncData.subjects : [];
+          const defaultNames = { 0: "Physics", 1: "Chemistry", 2: "Maths" };
+          const defaultKeys = { 0: "P", 1: "C", 2: "M" };
+          const resolveSubKey = (subId) => {
+            const id = Number(subId);
+            const subj = ghSubjects.find(x => Number(x.id) === id);
+            if (id >= 0 && id <= 2 && (!subj || subj.name === defaultNames[id])) {
+              return defaultKeys[id];
+            }
+            return "gh_" + id;
+          };
           for (const gs of syncData.sessions) {
-            if (!gs || !gs.id || syncedIds[gs.id]) continue;
+            if (!gs || !gs.id) continue;
             const epochMin = Math.floor(Number(gs.startedAtMs || Date.now()) / 60000);
             const durMin = Math.max(1, Math.round(Number(gs.minutes || 0)));
-            const subKey = subMap[Number(gs.subject)] || "O";
+            const subKey = resolveSubKey(gs.subject);
+            if (syncedIds[gs.id]) {
+              const existing = S.log.find(l => l[0] === epochMin && l[1] === durMin && l[2] !== subKey);
+              if (existing) {
+                existing[2] = subKey;
+                updatedSessions++;
+              }
+              continue;
+            }
             S.log.push([epochMin, durMin, subKey, ""]);
             syncedIds[gs.id] = 1;
             addedSessions++;
           }
-          if (addedSessions > 0) {
+          if (addedSessions > 0 || updatedSessions > 0) {
             S.log.sort((a, b) => a[0] - b[0]);
             markDirty();
           }
