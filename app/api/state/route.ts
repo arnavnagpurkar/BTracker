@@ -1,11 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 export const dynamic = "force-dynamic";
 
-const MAX_CODE = 2_000_000; // characters; real saves are far smaller
-const MIN_GAP_MS = 2000; // best-effort per-user write throttle
+const MAX_CODE = 2_000_000;
+const MIN_GAP_MS = 2000;
 const lastWrite = new Map<string, number>();
 
 let ready: Promise<void> | null = null;
@@ -29,7 +29,25 @@ function init() {
 
 const noStore = { "cache-control": "no-store" };
 
-export async function GET() {
+function jsonGzipResponse(req: Request, payload: unknown, status = 200) {
+  const raw = JSON.stringify(payload);
+  const acceptEncoding = req.headers.get("accept-encoding") || "";
+  if (acceptEncoding.includes("gzip") && raw.length > 512) {
+    const gz = gzipSync(Buffer.from(raw, "utf8"));
+    return new Response(gz, {
+      status,
+      headers: {
+        ...noStore,
+        "content-type": "application/json; charset=utf-8",
+        "content-encoding": "gzip",
+        vary: "Accept-Encoding",
+      },
+    });
+  }
+  return Response.json(payload, { status, headers: noStore });
+}
+
+export async function GET(req: Request) {
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
   try {
@@ -38,25 +56,36 @@ export async function GET() {
       await init();
       const sql = db();
       const rows = await sql`select code, version from states where user_id = ${userId}`;
-      if (!rows.length) return Response.json({ code: null, version: 0 }, { headers: noStore });
-      return Response.json({ code: rows[0].code, version: rows[0].version }, { headers: noStore });
+      if (!rows.length) return jsonGzipResponse(req, { code: null, version: 0 });
+      return jsonGzipResponse(req, { code: rows[0].code, version: rows[0].version });
     }
   } catch (err) {
     console.warn("[api/state] Database unavailable in development, serving empty state:", (err as Error).message);
   }
-  return Response.json({ code: null, version: 0 }, { headers: noStore });
+  return jsonGzipResponse(req, { code: null, version: 0 });
 }
 
 export async function PUT(req: Request) {
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
-  const body = await req.json().catch(() => null);
+  let body: any = null;
+  if (req.headers.get("content-encoding") === "gzip") {
+    try {
+      const buf = Buffer.from(await req.arrayBuffer());
+      body = JSON.parse(gunzipSync(buf).toString("utf8"));
+    } catch {
+      return new Response("Invalid gzip body", { status: 400 });
+    }
+  } else {
+    body = await req.json().catch(() => null);
+  }
+
   let code = body?.code;
   if (body?.gz) {
     try {
       code = gunzipSync(Buffer.from(body.gz, "base64")).toString();
-    } catch (e) {
+    } catch {
       return new Response("Invalid compression", { status: 400 });
     }
   }
@@ -76,7 +105,6 @@ export async function PUT(req: Request) {
       await init();
       const sql = db();
 
-      // Optimistic concurrency: only write if the client's copy is the one the server holds.
       const rows =
         base === 0
           ? await sql`insert into states (user_id, code, version) values (${userId}, ${code}, 1)
@@ -94,6 +122,5 @@ export async function PUT(req: Request) {
     console.warn("[api/state] Database unavailable in development during save:", (err as Error).message);
   }
 
-  // Development fallback when DATABASE_URL is placeholder or disconnected
   return Response.json({ version: (base ?? 0) + 1 }, { headers: noStore });
 }

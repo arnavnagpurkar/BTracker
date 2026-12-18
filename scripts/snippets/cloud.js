@@ -5,7 +5,7 @@
    or closed), and every write carries the version it last saw, so a second
    device can never be silently overwritten. */
    
-const _hashUser = new URLSearchParams(location.hash.replace(/^#/, "")).get("u");
+const _hashUser = ((location.hash || "").match(/(?:^#|&)u=([^&]+)/) || [])[1] ? decodeURIComponent(((location.hash || "").match(/(?:^#|&)u=([^&]+)/) || [])[1]) : null;
 if (_hashUser) { history.replaceState(null, "", location.pathname + location.search); }
 const UKEY = String(_hashUser || window.__USER__ || "anon");
 
@@ -58,17 +58,17 @@ const CLOUD = {
     this.busy = true; this.pending = false; this.paint();
     let saved = false;
     try{
-      let body;
+      const rawJson = JSON.stringify({code, baseVersion:this.version});
+      let body = rawJson;
+      const headers = {"content-type":"application/json"};
       try {
-        const stream = new Blob([code]).stream().pipeThrough(new CompressionStream("gzip"));
-        const buffer = await new Response(stream).arrayBuffer();
-        const gz = btoa(String.fromCharCode(...new Uint8Array(buffer)));
-        body = JSON.stringify({gz, baseVersion:this.version});
-      } catch(e) {
-        body = JSON.stringify({code, baseVersion:this.version});
-      }
-      const r = await fetch("/api/state", {method:"PUT", headers:{"content-type":"application/json"},
-        body, keepalive: code.length < 60000});
+        const stream = new Blob([rawJson]).stream().pipeThrough(new CompressionStream("gzip"));
+        body = await new Response(stream).arrayBuffer();
+        headers["content-encoding"] = "gzip";
+      } catch(e) {}
+      const payloadSize = body instanceof ArrayBuffer ? body.byteLength : body.length;
+      const r = await fetch("/api/state", {method:"PUT", headers,
+        body, keepalive: payloadSize < 60000});
       if(r.ok){
         this.version = (await r.json()).version;
         this.lastCode = code;
@@ -232,7 +232,7 @@ const CLOUD = {
           viewStats();
         } else if (typeof VIEW !== "undefined" && VIEW && VIEW.name === "goals" && typeof viewGoals === "function") {
           viewGoals();
-        } else if (onOverview && typeof viewOverview === "function") {
+        } else if (onSyncView && typeof viewOverview === "function") {
           viewOverview();
         }
       } else console.warn("[BTracker] Could not refresh Grindhouse overview:", r.status);
