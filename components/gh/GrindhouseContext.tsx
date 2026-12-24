@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * GrindhouseContext — shared global state so switching between Focus, Board,
- * and other views is instant (zero latency) with stale-while-revalidate caching.
- */
-
 import React, {
   createContext,
   useContext,
@@ -13,6 +8,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import { useAuth } from "@clerk/nextjs";
 import type { GhProfile, GhNotice, LeaderboardRow } from "@/lib/gh/types";
 
 interface TimerData {
@@ -50,6 +46,7 @@ export function useGrindhouse() {
 }
 
 export function GrindhouseProvider({ children }: { children: React.ReactNode }) {
+  const { isLoaded, userId } = useAuth();
   const [profile, setProfile] = useState<GhProfile | null>(null);
   const [isStudying, setIsStudying] = useState(false);
   const [todaySeconds, setTodaySeconds] = useState(0);
@@ -58,7 +55,6 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
   const [leaderboardCache, setLdCache] = useState<Record<string, LeaderboardRow[]>>({});
   const [groupData, setGroupData] = useState<any>(null);
 
-  const initialised = useRef(false);
   const inFlightProfileRef = useRef<Promise<void> | null>(null);
   const inFlightTimerRef = useRef<Promise<void> | null>(null);
 
@@ -113,21 +109,21 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
     setNotices((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
-  // Initial fetch on mount
+  // Fetch once Clerk auth is loaded & userId is ready (fixes 401 race condition on first mount)
   useEffect(() => {
-    if (initialised.current) return;
-    initialised.current = true;
+    if (!isLoaded || !userId) return;
     refresh();
-  }, [refresh]);
+  }, [isLoaded, userId, refresh]);
 
   // Lightweight background sync every 3 mins ONLY while tab is visible (lets Neon scale to zero)
   useEffect(() => {
+    if (!isLoaded || !userId) return;
     const id = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       refreshTimer();
     }, 180_000);
     return () => clearInterval(id);
-  }, [refreshTimer]);
+  }, [isLoaded, userId, refreshTimer]);
 
   return (
     <Ctx.Provider

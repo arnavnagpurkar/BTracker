@@ -418,6 +418,9 @@ export default function FocusPage() {
         showToast(`Started studying ${currentSubjectName}`);
       } else {
         const err = await res.json().catch(() => ({}));
+        if (res.status === 409 || err.code === "already_running") {
+          await refreshTimer();
+        }
         showToast(err.error || "Could not start timer");
       }
     } catch {
