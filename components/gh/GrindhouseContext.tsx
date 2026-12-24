@@ -70,7 +70,7 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
     if (inFlightProfileRef.current) return inFlightProfileRef.current;
     const req = (async () => {
       try {
-        const res = await fetch("/api/gh/me");
+        const res = await fetch("/api/gh/me", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           if (data.profile) setProfile(data.profile);
@@ -88,7 +88,7 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
     if (inFlightTimerRef.current) return inFlightTimerRef.current;
     const req = (async () => {
       try {
-        const res = await fetch("/api/gh/timer");
+        const res = await fetch("/api/gh/timer", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setIsStudying(!!data.running);

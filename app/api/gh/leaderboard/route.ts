@@ -14,6 +14,7 @@ import {
 } from "@/lib/gh/rules";
 import type { LeaderboardRow } from "@/lib/gh/types";
 import { getDevStore, syncDevProfileFromClerk } from "@/lib/gh/devStore";
+import { leaderboardCache } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
 
@@ -21,17 +22,6 @@ const CLERK_USER_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours instead of 5 mins
 const verifiedClerkUsers = new Map<string, number>();
 
 type BaseRow = Omit<LeaderboardRow, "isMe"> & { userId: string };
-const leaderboardCache = new Map<
-  string,
-  {
-    expiresAt: number;
-    baseRows: BaseRow[];
-    prevChampUserId: string | null;
-    start: string;
-    end: string;
-    serverNow: string;
-  }
->();
 const LEADERBOARD_TTL_MS = 30_000; // 30s shared cache across all 500 users
 const LEADERBOARD_CACHE_CONTROL = "private, max-age=15, stale-while-revalidate=30";
 

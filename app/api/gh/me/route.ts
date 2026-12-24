@@ -14,6 +14,7 @@ import {
 } from "@/lib/gh/rules";
 import type { GhProfile } from "@/lib/gh/types";
 import { isDbConfigured, syncDevProfileFromClerk } from "@/lib/gh/devStore";
+import { invalidateAllUserCaches } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
 
@@ -346,6 +347,7 @@ export async function PATCH(req: NextRequest) {
         ]
       );
       if (updated.length) {
+        invalidateAllUserCaches(userId);
         return jsonResponse({ profile: mapProfileRow(updated[0]) });
       }
     }

@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isPublic = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/api/webhooks(.*)"]);
+const isPublic = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/api/webhooks(.*)", "/__clerk(.*)"]);
 // /set-username must stay public so users without a username can reach it
 const isSetUsername = createRouteMatcher(["/set-username(.*)"]);
 const isGrindhousePage = createRouteMatcher(["/grindhouse", "/grindhouse/(.*)"]);
@@ -47,5 +47,6 @@ export const config = {
     "/sign-in(.*)",
     "/sign-up(.*)",
     "/api/(.*)",
+    "/__clerk(.*)",
   ],
 };
