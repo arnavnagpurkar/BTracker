@@ -2,8 +2,9 @@ import { NextRequest } from "next/server";
 import { clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
-import { errorResponse, jsonResponse, requireAuthUser } from "@/lib/gh/http";
+import { errorResponse, gzipJsonResponse, requireAuthUser } from "@/lib/gh/http";
 import {
+  getStudyDay,
   getPeriodRange,
   isCapExceeded,
   focSecs,
@@ -20,8 +21,44 @@ const CLERK_USER_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours instead of 5 mins
 const verifiedClerkUsers = new Map<string, number>();
 
 type BaseRow = Omit<LeaderboardRow, "isMe"> & { userId: string };
-const leaderboardCache = new Map<string, { expiresAt: number; baseRows: BaseRow[]; start: string; end: string; serverNow: string }>();
+const leaderboardCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    baseRows: BaseRow[];
+    prevChampUserId: string | null;
+    start: string;
+    end: string;
+    serverNow: string;
+  }
+>();
 const LEADERBOARD_TTL_MS = 30_000; // 30s shared cache across all 500 users
+const LEADERBOARD_CACHE_CONTROL = "private, max-age=15, stale-while-revalidate=30";
+
+function getPreviousPeriodRange(period: "d" | "w" | "m"): { start: string; end: string } {
+  if (period === "d") {
+    const yesterday = getStudyDay(Date.now() - 86400_000);
+    return { start: yesterday, end: yesterday };
+  }
+  const currentRange = getPeriodRange(period);
+  if (period === "w") {
+    const [y, m, d] = currentRange.start.split("-").map(Number);
+    const prevEnd = new Date(Date.UTC(y, m - 1, d - 1));
+    const prevStart = new Date(Date.UTC(y, m - 1, d - 7));
+    return {
+      start: prevStart.toISOString().slice(0, 10),
+      end: prevEnd.toISOString().slice(0, 10),
+    };
+  }
+  // period === "m"
+  const [y, m] = currentRange.start.split("-").map(Number);
+  const prevStart = new Date(Date.UTC(y, m - 2, 1));
+  const prevEnd = new Date(Date.UTC(y, m - 1, 0));
+  return {
+    start: prevStart.toISOString().slice(0, 10),
+    end: prevEnd.toISOString().slice(0, 10),
+  };
+}
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuthUser();
@@ -35,16 +72,21 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
   const cached = leaderboardCache.get(period);
   if (cached && cached.expiresAt > now) {
-    const rows: LeaderboardRow[] = cached.baseRows.map(({ userId, ...rest }) => ({
-      ...rest,
-      isMe: userId === currentUserId,
+    const rows: LeaderboardRow[] = cached.baseRows.map((row) => ({
+      ...row,
+      isMe: row.userId === currentUserId,
     }));
-    return jsonResponse({
-      rows,
-      start: cached.start,
-      end: cached.end,
-      serverNow: cached.serverNow,
-    });
+    return gzipJsonResponse(
+      req,
+      {
+        rows,
+        prevChampUserId: cached.prevChampUserId,
+        start: cached.start,
+        end: cached.end,
+        serverNow: cached.serverNow,
+      },
+      { cacheControl: LEADERBOARD_CACHE_CONTROL }
+    );
   }
 
   const range = getPeriodRange(period);
@@ -176,25 +218,48 @@ export async function GET(req: NextRequest) {
         ...r,
       }));
 
+      const prevRange = getPreviousPeriodRange(period);
+      const prevChampRows = await sql`
+        select s.user_id, coalesce(sum(s.counted_seconds), 0) as total_seconds
+        from gh_sessions s
+        join gh_profiles p on p.user_id = s.user_id
+        where s.status = 'saved'
+          and s.study_day >= ${prevRange.start}
+          and s.study_day <= ${prevRange.end}
+          and p.is_deleted = false
+          and p.stats_hidden = false
+        group by s.user_id, p.username
+        having coalesce(sum(s.counted_seconds), 0) > 0
+        order by total_seconds desc, p.username asc
+        limit 1
+      `;
+      const prevChampUserId: string | null = prevChampRows[0]?.user_id ?? null;
+
       leaderboardCache.set(period, {
         expiresAt: now + LEADERBOARD_TTL_MS,
         baseRows,
+        prevChampUserId,
         start: range.start,
         end: range.end,
         serverNow,
       });
 
-      const rows: LeaderboardRow[] = baseRows.map(({ userId, ...rest }) => ({
-        ...rest,
-        isMe: userId === currentUserId,
+      const rows: LeaderboardRow[] = baseRows.map((row) => ({
+        ...row,
+        isMe: row.userId === currentUserId,
       }));
 
-      return jsonResponse({
-        rows,
-        start: range.start,
-        end: range.end,
-        serverNow,
-      });
+      return gzipJsonResponse(
+        req,
+        {
+          rows,
+          prevChampUserId,
+          start: range.start,
+          end: range.end,
+          serverNow,
+        },
+        { cacheControl: LEADERBOARD_CACHE_CONTROL }
+      );
     }
   } catch (err) {
     console.warn("[api/gh/leaderboard] Error:", (err as Error).message);
@@ -229,7 +294,28 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const prevRange = getPreviousPeriodRange(period);
+  const prevByUser = new Map<string, number>();
+  for (const s of store.sessions) {
+    if (s.status === "saved" && s.studyDay >= prevRange.start && s.studyDay <= prevRange.end) {
+      prevByUser.set(s.userId, (prevByUser.get(s.userId) || 0) + s.countedSeconds);
+    }
+  }
+  let prevChampUserId: string | null = null;
+  let prevChampBest = 0;
+  let prevChampUsername = "";
+  for (const p of store.profiles.values()) {
+    if (p.statsHidden) continue;
+    const sec = prevByUser.get(p.userId) || 0;
+    if (sec > 0 && (sec > prevChampBest || (sec === prevChampBest && p.username.localeCompare(prevChampUsername) < 0))) {
+      prevChampBest = sec;
+      prevChampUserId = p.userId;
+      prevChampUsername = p.username;
+    }
+  }
+
   const devUnsorted = Array.from(store.profiles.values()).map((p) => ({
+    userId: p.userId,
     username: p.username,
     displayName: p.displayName,
     avatarHue: p.avatarHue,
@@ -250,10 +336,15 @@ export async function GET(req: NextRequest) {
     ...r,
   }));
 
-  return jsonResponse({
-    rows,
-    start: range.start,
-    end: range.end,
-    serverNow,
-  });
+  return gzipJsonResponse(
+    req,
+    {
+      rows,
+      prevChampUserId,
+      start: range.start,
+      end: range.end,
+      serverNow,
+    },
+    { cacheControl: LEADERBOARD_CACHE_CONTROL }
+  );
 }

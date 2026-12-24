@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
-import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
+import { gzipJsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
 import { getStudyDay, getPeriodRange, isCapExceeded, focSecs, CAP_NOTICE_BODY, normalizeSubjects } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured, syncDevProfileFromClerk, getDevGroupForUser } from "@/lib/gh/devStore";
 
@@ -80,7 +80,7 @@ export async function GET(
       }
 
       if (statsHidden && (!isMe || previewPublic)) {
-        return jsonResponse({
+        return gzipJsonResponse(req, {
           username: p.username,
           displayName: p.display_name,
           avatarHue: Number(p.avatar_hue),
@@ -208,7 +208,7 @@ export async function GET(
       `;
       const avgSessionSeconds = Math.round(Number(avgRows[0]?.avg_sec || 0));
 
-      return jsonResponse({
+      return gzipJsonResponse(req, {
         username: p.username,
         displayName: p.display_name,
         avatarHue: Number(p.avatar_hue),
@@ -277,7 +277,7 @@ export async function GET(
   const inMyGroup = Boolean(myGrp && myGrp.members.some((m) => m.userId === targetUserId));
 
   if (statsHidden && (!isMe || previewPublic)) {
-    return jsonResponse({
+    return gzipJsonResponse(req, {
       username: targetProfile.username,
       displayName: targetProfile.displayName,
       avatarHue: targetProfile.avatarHue,
@@ -345,7 +345,7 @@ export async function GET(
   const questionsToday = store.questions.get(`${targetUserId}:${currentStudyDay}`) ?? 0;
   const avgSessionSeconds = savedCount > 0 ? Math.round(savedTotal / savedCount) : 0;
 
-  return jsonResponse({
+  return gzipJsonResponse(req, {
     username: targetProfile.username,
     displayName: targetProfile.displayName,
     avatarHue: targetProfile.avatarHue,

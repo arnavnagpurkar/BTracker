@@ -53,6 +53,7 @@ export interface GhNotice {
 
 export interface LeaderboardRow {
   rank: number;
+  userId?: string;
   username: string;
   displayName: string;
   avatarHue: number;

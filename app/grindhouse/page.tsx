@@ -70,6 +70,8 @@ export default function FocusPage() {
   const questionSaveSequence = useRef(0);
   const questionSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const questionSavePending = useRef(false);
+  const lastConfirmedQuestionsRef = useRef<number | null>(null);
+  const pendingQuestionCountRef = useRef<number | null>(null);
   const [weekDays, setWeekDays] = useState<Array<{ day: string; date: string; hours: number }>>([
     { day: "Mon", date: "", hours: 0 },
     { day: "Tue", date: "", hours: 0 },
@@ -169,6 +171,7 @@ export default function FocusPage() {
       if (requestSequence === questionSaveSequence.current) {
         const data = await res.json();
         const val = typeof data.n === "number" ? data.n : 0;
+        lastConfirmedQuestionsRef.current = val;
         setQuestions(val);
         setQuestionsInput(String(val));
       }
@@ -179,23 +182,32 @@ export default function FocusPage() {
     }
   };
 
-  const persistQuestionCount = (count: number, syncInput = true, delta?: number) => {
+  const persistQuestionCount = (count: number, syncInput = true, keepalive = false) => {
+    if (lastConfirmedQuestionsRef.current === count) {
+      pendingQuestionCountRef.current = null;
+      return Promise.resolve();
+    }
     const sequence = ++questionSaveSequence.current;
     questionSavePending.current = true;
+    pendingQuestionCountRef.current = null;
     const write = questionSaveQueue.current
       .then(async () => {
         const res = await fetch("/api/gh/questions", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(delta === undefined ? { n: count } : { delta }),
+          body: JSON.stringify({ n: count }),
+          keepalive,
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data.error || "Could not save question count.");
         }
-        if (sequence === questionSaveSequence.current && typeof data.n === "number") {
-          setQuestions(data.n);
-          if (syncInput) setQuestionsInput(String(data.n));
+        if (typeof data.n === "number") {
+          lastConfirmedQuestionsRef.current = data.n;
+          if (sequence === questionSaveSequence.current) {
+            setQuestions(data.n);
+            if (syncInput) setQuestionsInput(String(data.n));
+          }
         }
       })
       .catch(async (err: unknown) => {
@@ -211,18 +223,39 @@ export default function FocusPage() {
     return write;
   };
 
-  const handleUpdateQuestions = async (newCount: number, delta?: number) => {
+  const flushPendingQuestions = (keepalive = false) => {
+    if (questionSaveTimer.current) {
+      clearTimeout(questionSaveTimer.current);
+      questionSaveTimer.current = null;
+    }
+    const pendingVal = pendingQuestionCountRef.current;
+    if (pendingVal !== null && pendingVal !== lastConfirmedQuestionsRef.current) {
+      void persistQuestionCount(pendingVal, false, keepalive);
+    }
+  };
+
+  const handleUpdateQuestions = (newCount: number) => {
     const val = Math.min(9999, Math.max(0, Math.floor(newCount)));
     setQuestions(val);
     setQuestionsInput(String(val));
+    pendingQuestionCountRef.current = val;
     if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
-    await persistQuestionCount(val, true, delta);
+    if (val === lastConfirmedQuestionsRef.current) {
+      pendingQuestionCountRef.current = null;
+      return;
+    }
+    questionSaveTimer.current = setTimeout(() => {
+      questionSaveTimer.current = null;
+      void persistQuestionCount(val, false);
+    }, 1500);
   };
 
   useEffect(() => {
     fetchQuestions();
     const onVisibility = () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "hidden") {
+        flushPendingQuestions(true);
+      } else if (document.visibilityState === "visible") {
         refreshTimer();
         if (!questionSaveTimer.current && !questionSavePending.current) {
           fetchQuestions(false);
@@ -232,7 +265,7 @@ export default function FocusPage() {
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
+      flushPendingQuestions(true);
     };
   }, [refreshTimer]);
 
@@ -651,7 +684,7 @@ export default function FocusPage() {
             <div className="qb">
               <button
                 aria-label="Fewer questions"
-                onClick={() => handleUpdateQuestions(questions - 1, -1)}
+                onClick={() => handleUpdateQuestions(questions - 1)}
               >
                 −
               </button>
@@ -668,17 +701,12 @@ export default function FocusPage() {
                   if (/^\d+$/.test(raw)) {
                     const num = Number(raw);
                     if (!Number.isSafeInteger(num) || num > 9999) return;
-                    setQuestions(num);
-                    if (questionSaveTimer.current) clearTimeout(questionSaveTimer.current);
-                    questionSaveTimer.current = setTimeout(() => {
-                      void persistQuestionCount(num, false);
-                    }, 400);
+                    handleUpdateQuestions(num);
                   }
                 }}
                 onBlur={() => {
                   const num = Math.min(9999, Math.max(0, Number(questionsInput) || 0));
-                  setQuestionsInput(String(num));
-                  void handleUpdateQuestions(num);
+                  handleUpdateQuestions(num);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -689,7 +717,7 @@ export default function FocusPage() {
               <span className="sub">/ {qTarget}</span>
               <button
                 aria-label="More questions"
-                onClick={() => handleUpdateQuestions(questions + 1, 1)}
+                onClick={() => handleUpdateQuestions(questions + 1)}
               >
                 +
               </button>

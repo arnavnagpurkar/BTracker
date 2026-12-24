@@ -13,6 +13,7 @@ import {
   toDateKey,
 } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured, ensureDevProfile } from "@/lib/gh/devStore";
+import { invalidateSyncOverviewCache } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
 
@@ -175,6 +176,7 @@ export async function POST(req: NextRequest) {
   if (!body || typeof body.action !== "string") {
     return errorResponse("Action ('start' or 'stop') is required.", 400);
   }
+  invalidateSyncOverviewCache(userId);
 
   if (isDbConfigured()) {
     try {

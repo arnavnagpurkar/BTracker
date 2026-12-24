@@ -1,17 +1,23 @@
-import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
-import { requireAuthUser, jsonResponse } from "@/lib/gh/http";
+import { requireAuthUser, gzipJsonResponse } from "@/lib/gh/http";
 import { getStudyDay, isCapExceeded, focSecs, normalizeSubjects, DEFAULT_SUBJECTS, toDateKey } from "@/lib/gh/rules";
 import type { GhSubject } from "@/lib/gh/types";
 import { getDevStore } from "@/lib/gh/devStore";
+import { getSyncOverviewCache, setSyncOverviewCache } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const authResult = await requireAuthUser();
   if (authResult.errorResponse) return authResult.errorResponse;
   const { userId } = authResult;
+
+  const cachedPayload = getSyncOverviewCache<Record<string, unknown>>(userId);
+  if (cachedPayload) {
+    return gzipJsonResponse(req, cachedPayload);
+  }
 
   const currentStudyDay = getStudyDay();
 
@@ -184,7 +190,7 @@ export async function GET() {
     q: todayQuestions,
   };
 
-  return jsonResponse({
+  const payload = {
     todayMinutes,
     liveMinutes,
     todayQuestions,
@@ -195,5 +201,7 @@ export async function GET() {
     history,
     sessions,
     currentStudyDay,
-  });
+  };
+  setSyncOverviewCache(userId, payload);
+  return gzipJsonResponse(req, payload);
 }

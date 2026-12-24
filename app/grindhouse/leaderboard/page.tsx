@@ -23,6 +23,8 @@ export default function LeaderboardPage() {
   const [tab, setTab] = useState<"g" | "grp">("g");
   const [period, setPeriod] = useState<"d" | "w" | "m">("d");
   const [globalRows, setGlobalRows] = useState<LeaderboardRow[]>(leaderboardCache["d"] || []);
+  const [prevChampUserId, setPrevChampUserId] = useState<string | null>(null);
+  const prevChampCacheRef = React.useRef<Record<string, string | null>>({});
   const [boardUpdatedAt, setBoardUpdatedAt] = useState(() => Date.now());
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [toastMessage, setToastMessage] = useState("");
@@ -45,7 +47,10 @@ export default function LeaderboardPage() {
       if (res.ok) {
         const data = await res.json();
         const rows = data.rows || [];
+        const champId = typeof data.prevChampUserId === "string" ? data.prevChampUserId : null;
         setGlobalRows(rows);
+        setPrevChampUserId(champId);
+        prevChampCacheRef.current[period] = champId;
         setBoardUpdatedAt(Date.now());
         setLeaderboardCache(period, rows);
       }
@@ -67,6 +72,7 @@ export default function LeaderboardPage() {
     if (tab === "g") {
       if (leaderboardCache[period]) {
         setGlobalRows(leaderboardCache[period]);
+        setPrevChampUserId(prevChampCacheRef.current[period] ?? null);
         setBoardUpdatedAt(Date.now());
       }
       fetchGlobalBoard();
@@ -228,7 +234,15 @@ export default function LeaderboardPage() {
                   No study sessions logged yet in this period. Start studying to claim #1!
                 </div>
               ) : (
-                globalRows.map((r) => (
+                globalRows.map((r) => {
+                  const isPrevChamp = Boolean(r.userId && prevChampUserId && r.userId === prevChampUserId);
+                  const champTitle =
+                    period === "d"
+                      ? "Yesterday's #1 Champion"
+                      : period === "w"
+                      ? "Last Week's #1 Champion"
+                      : "Last Month's #1 Champion";
+                  return (
                   <button
                     key={r.username}
                     className={`lrow ${r.isMe ? "you" : ""}`}
@@ -239,12 +253,22 @@ export default function LeaderboardPage() {
                     <div className="nm">
                       {r.live && <i className="dot" />}
                       {r.displayName}
+                      {isPrevChamp && (
+                        <span
+                          title={champTitle}
+                          aria-label={champTitle}
+                          style={{ marginLeft: 5, fontSize: 14, verticalAlign: "middle" }}
+                        >
+                          🏆
+                        </span>
+                      )}
                       {r.isMe ? " (you)" : ""}
                       <small>@{r.username}</small>
                     </div>
                     <span className="hrs">{hh(displayedSeconds(r), r.live)}</span>
                   </button>
-                ))
+                  );
+                })
               )}
             </div>
 

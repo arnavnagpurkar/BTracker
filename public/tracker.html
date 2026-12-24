@@ -6685,7 +6685,7 @@ const CLOUD = {
     else this.cleanup();
     this.paint();
     this.syncGrindhouse(true);
-    try { setInterval(() => { if(!document.hidden) this.syncGrindhouse(false); }, 300000); } catch(e) {}
+    try { setInterval(() => { if(!document.hidden) this.syncGrindhouse(false); }, 180000); } catch(e) {}
   },
   async syncGrindhouse(force = false){
     try {

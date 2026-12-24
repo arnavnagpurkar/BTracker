@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { gzipSync } from "node:zlib";
 
 export const noStoreHeaders = {
   "cache-control": "no-store",
@@ -9,6 +10,39 @@ export function jsonResponse<T>(data: T, status = 200): NextResponse {
   return NextResponse.json(data, {
     status,
     headers: noStoreHeaders,
+  });
+}
+
+export function gzipJsonResponse<T>(
+  req: Request,
+  data: T,
+  options?: { status?: number; cacheControl?: string }
+): NextResponse {
+  const status = options?.status ?? 200;
+  const cacheControl = options?.cacheControl ?? "no-store";
+  const json = JSON.stringify(data);
+  const acceptEncoding = req.headers.get("accept-encoding") || "";
+
+  if (acceptEncoding.includes("gzip") && Buffer.byteLength(json, "utf8") > 512) {
+    const compressed = gzipSync(Buffer.from(json, "utf8"));
+    return new NextResponse(compressed, {
+      status,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-encoding": "gzip",
+        "cache-control": cacheControl,
+        vary: "Accept-Encoding",
+      },
+    });
+  }
+
+  return new NextResponse(json, {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": cacheControl,
+      vary: "Accept-Encoding",
+    },
   });
 }
 

@@ -59,32 +59,50 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
   const [groupData, setGroupData] = useState<any>(null);
 
   const initialised = useRef(false);
+  const inFlightProfileRef = useRef<Promise<void> | null>(null);
+  const inFlightTimerRef = useRef<Promise<void> | null>(null);
 
   const setLeaderboardCache = useCallback((period: string, rows: LeaderboardRow[]) => {
     setLdCache((prev) => ({ ...prev, [period]: rows }));
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    try {
-      const res = await fetch("/api/gh/me");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.profile) setProfile(data.profile);
+    if (inFlightProfileRef.current) return inFlightProfileRef.current;
+    const req = (async () => {
+      try {
+        const res = await fetch("/api/gh/me");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) setProfile(data.profile);
+        }
+      } catch {}
+      finally {
+        inFlightProfileRef.current = null;
       }
-    } catch {}
+    })();
+    inFlightProfileRef.current = req;
+    return req;
   }, []);
 
   const refreshTimer = useCallback(async () => {
-    try {
-      const res = await fetch("/api/gh/timer");
-      if (res.ok) {
-        const data = await res.json();
-        setIsStudying(!!data.running);
-        setTodaySeconds(data.todaySeconds ?? 0);
-        setTimerData(data);
-        if (Array.isArray(data.notices)) setNotices(data.notices);
+    if (inFlightTimerRef.current) return inFlightTimerRef.current;
+    const req = (async () => {
+      try {
+        const res = await fetch("/api/gh/timer");
+        if (res.ok) {
+          const data = await res.json();
+          setIsStudying(!!data.running);
+          setTodaySeconds(data.todaySeconds ?? 0);
+          setTimerData(data);
+          if (Array.isArray(data.notices)) setNotices(data.notices);
+        }
+      } catch {}
+      finally {
+        inFlightTimerRef.current = null;
       }
-    } catch {}
+    })();
+    inFlightTimerRef.current = req;
+    return req;
   }, []);
 
   const refresh = useCallback(async () => {
@@ -102,12 +120,12 @@ export function GrindhouseProvider({ children }: { children: React.ReactNode }) 
     refresh();
   }, [refresh]);
 
-  // Lightweight background sync every 2 mins ONLY while tab is visible (skips redundant /me calls)
+  // Lightweight background sync every 3 mins ONLY while tab is visible (lets Neon scale to zero)
   useEffect(() => {
     const id = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       refreshTimer();
-    }, 120_000);
+    }, 180_000);
     return () => clearInterval(id);
   }, [refreshTimer]);
 

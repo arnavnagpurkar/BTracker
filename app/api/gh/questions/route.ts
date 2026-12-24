@@ -4,6 +4,7 @@ import { ensureSchema } from "@/lib/gh/schema";
 import { jsonResponse, errorResponse, requireAuthUser } from "@/lib/gh/http";
 import { getStudyDay, reconcileBTrackerQuestionCount } from "@/lib/gh/rules";
 import { getDevStore, isDbConfigured } from "@/lib/gh/devStore";
+import { invalidateSyncOverviewCache } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   const studyDay = getStudyDay();
+  invalidateSyncOverviewCache(userId);
 
   const hasCount =
     typeof body?.n === "number" &&

@@ -127,11 +127,16 @@ const SCHEMA_STATEMENTS = [
   )`,
 ];
 
+let schemaReady = false;
 let readyPromise: Promise<void> | null = null;
 
 export function ensureSchema(): Promise<void> {
+  if (schemaReady) {
+    return Promise.resolve();
+  }
   const url = process.env.DATABASE_URL;
   if (!url || url.includes("@host/")) {
+    schemaReady = true;
     return Promise.resolve();
   }
 
@@ -142,6 +147,7 @@ export function ensureSchema(): Promise<void> {
         for (const statement of SCHEMA_STATEMENTS) {
           await sql.query(statement);
         }
+        schemaReady = true;
       } catch (err) {
         readyPromise = null;
         console.warn("[ensureSchema] Database connection warning:", (err as Error).message);
