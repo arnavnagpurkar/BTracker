@@ -209,20 +209,22 @@ export async function GET(req: NextRequest) {
       }));
 
       const prevRange = getPreviousPeriodRange(period);
-      const prevChampRows = await sql`
-        select s.user_id, coalesce(sum(s.counted_seconds), 0) as total_seconds
-        from gh_sessions s
-        join gh_profiles p on p.user_id = s.user_id
-        where s.status = 'saved'
-          and s.study_day >= ${prevRange.start}
-          and s.study_day <= ${prevRange.end}
-          and p.is_deleted = false
-          and p.stats_hidden = false
-        group by s.user_id, p.username
-        having coalesce(sum(s.counted_seconds), 0) > 0
-        order by total_seconds desc, p.username asc
-        limit 1
-      `;
+      const visibleIds = visibleProfiles.map((p) => p.user_id);
+      const prevChampRows =
+        visibleIds.length > 0
+          ? await sql`
+              select s.user_id, coalesce(sum(s.counted_seconds), 0) as total_seconds
+              from gh_sessions s
+              where s.status = 'saved'
+                and s.user_id = any(${visibleIds})
+                and s.study_day >= ${prevRange.start}
+                and s.study_day <= ${prevRange.end}
+              group by s.user_id
+              having coalesce(sum(s.counted_seconds), 0) > 0
+              order by total_seconds desc, min(s.started_at) asc
+              limit 1
+            `
+          : [];
       const prevChampUserId: string | null = prevChampRows[0]?.user_id ?? null;
 
       leaderboardCache.set(period, {
@@ -285,22 +287,30 @@ export async function GET(req: NextRequest) {
   }
 
   const prevRange = getPreviousPeriodRange(period);
-  const prevByUser = new Map<string, number>();
+  const prevByUser = new Map<string, { sec: number; earliestMs: number }>();
   for (const s of store.sessions) {
     if (s.status === "saved" && s.studyDay >= prevRange.start && s.studyDay <= prevRange.end) {
-      prevByUser.set(s.userId, (prevByUser.get(s.userId) || 0) + s.countedSeconds);
+      const startedMs = new Date(s.startedAt).getTime();
+      const prev = prevByUser.get(s.userId);
+      prevByUser.set(s.userId, {
+        sec: (prev?.sec || 0) + s.countedSeconds,
+        earliestMs: prev ? Math.min(prev.earliestMs, startedMs) : startedMs,
+      });
     }
   }
   let prevChampUserId: string | null = null;
   let prevChampBest = 0;
-  let prevChampUsername = "";
+  let prevChampEarliest = Infinity;
   for (const p of store.profiles.values()) {
-    if (p.statsHidden) continue;
-    const sec = prevByUser.get(p.userId) || 0;
-    if (sec > 0 && (sec > prevChampBest || (sec === prevChampBest && p.username.localeCompare(prevChampUsername) < 0))) {
-      prevChampBest = sec;
+    const entry = prevByUser.get(p.userId);
+    if (!entry || entry.sec <= 0) continue;
+    if (
+      entry.sec > prevChampBest ||
+      (entry.sec === prevChampBest && entry.earliestMs < prevChampEarliest)
+    ) {
+      prevChampBest = entry.sec;
+      prevChampEarliest = entry.earliestMs;
       prevChampUserId = p.userId;
-      prevChampUsername = p.username;
     }
   }
 

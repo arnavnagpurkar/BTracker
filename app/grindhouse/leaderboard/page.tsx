@@ -236,12 +236,19 @@ export default function LeaderboardPage() {
               ) : (
                 globalRows.map((r) => {
                   const isPrevChamp = Boolean(r.userId && prevChampUserId && r.userId === prevChampUserId);
+                  const champLabel =
+                    period === "d"
+                      ? "YESTERDAY #1"
+                      : period === "w"
+                      ? "LAST WEEK #1"
+                      : "LAST MONTH #1";
                   const champTitle =
                     period === "d"
                       ? "Yesterday's #1 Champion"
                       : period === "w"
                       ? "Last Week's #1 Champion"
                       : "Last Month's #1 Champion";
+                  const safeDisplayName = r.displayName.replace(/🏆/g, "").trim() || r.username;
                   return (
                   <button
                     key={r.username}
@@ -249,17 +256,50 @@ export default function LeaderboardPage() {
                     onClick={() => router.push(`/grindhouse/u/${r.username}`)}
                   >
                     <span className="rk">{r.rank}</span>
-                    <Avatar name={r.displayName} imageUrl={r.avatarUrl} hue={r.avatarHue} size={38} fontSize={16} />
+                    <Avatar name={safeDisplayName} imageUrl={r.avatarUrl} hue={r.avatarHue} size={38} fontSize={16} />
                     <div className="nm">
                       {r.live && <i className="dot" />}
-                      {r.displayName}
+                      {safeDisplayName}
                       {isPrevChamp && (
                         <span
                           title={champTitle}
                           aria-label={champTitle}
-                          style={{ marginLeft: 5, fontSize: 14, verticalAlign: "middle" }}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            padding: "2px 7px",
+                            borderRadius: 999,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            letterSpacing: "0.04em",
+                            color: "#fbbf24",
+                            background: "rgba(251, 191, 36, 0.12)",
+                            border: "1px solid rgba(251, 191, 36, 0.35)",
+                            marginLeft: 6,
+                            verticalAlign: "middle",
+                            lineHeight: 1.2,
+                          }}
                         >
-                          🏆
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                            <path d="M4 22h16" />
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                          </svg>
+                          {champLabel}
                         </span>
                       )}
                       {r.isMe ? " (you)" : ""}
