@@ -44,14 +44,14 @@ export async function GET(req: NextRequest) {
       const afterId = afterParam ? Number(afterParam) : null;
 
       let messageRows: any[];
-      if (afterId && !isNaN(afterId)) {
+      if (afterId && Number.isFinite(afterId) && afterId > 0) {
         messageRows = await sql`
           select m.id, m.body, m.created_at, m.user_id, p.username, p.display_name, p.avatar_hue
           from gh_messages m
           join gh_profiles p on m.user_id = p.user_id
           where m.group_id = ${groupId} and m.id > ${afterId}
           order by m.id asc
-          limit ${MAX_MESSAGES_PER_GROUP}
+          limit 50
         `;
       } else {
         const descRows = await sql`
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
           join gh_profiles p on m.user_id = p.user_id
           where m.group_id = ${groupId}
           order by m.id desc
-          limit ${MAX_MESSAGES_PER_GROUP}
+          limit 50
         `;
         messageRows = descRows.reverse();
       }
@@ -94,20 +94,25 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const msgs = store.messages
-    .filter((m) => m.groupId === grp.id)
-    .slice(-MAX_MESSAGES_PER_GROUP)
-    .map((m) => {
-      const prof = ensureDevProfile(m.userId);
-      return {
-        id: m.id,
-        username: prof.username,
-        displayName: prof.displayName,
-        avatarHue: prof.avatarHue,
-        body: m.body,
-        createdAt: m.createdAt,
-      };
-    });
+  const afterParam = req.nextUrl.searchParams.get("after");
+  const afterId = afterParam ? Number(afterParam) : null;
+  const groupMsgs = store.messages.filter((m) => m.groupId === grp.id);
+  const slicedMsgs =
+    afterId && Number.isFinite(afterId) && afterId > 0
+      ? groupMsgs.filter((m) => m.id > afterId).slice(0, 50)
+      : groupMsgs.slice(-50);
+
+  const msgs = slicedMsgs.map((m) => {
+    const prof = ensureDevProfile(m.userId);
+    return {
+      id: m.id,
+      username: prof.username,
+      displayName: prof.displayName,
+      avatarHue: prof.avatarHue,
+      body: m.body,
+      createdAt: m.createdAt,
+    };
+  });
 
   return jsonResponse({ messages: msgs });
 }
@@ -149,16 +154,22 @@ export async function POST(req: NextRequest) {
       `;
       const inserted = insertRows[0];
 
-      await sql`
-        delete from gh_messages
-        where group_id = ${groupId}
-          and id not in (
-            select id from gh_messages
-            where group_id = ${groupId}
-            order by id desc
-            limit ${MAX_MESSAGES_PER_GROUP}
-          )
-      `;
+      if (Number(inserted.id) % 25 === 0) {
+        await sql`
+          delete from gh_messages
+          where group_id = ${groupId}
+            and id < coalesce(
+              (
+                select id from gh_messages
+                where group_id = ${groupId}
+                order by id desc
+                offset 100
+                limit 1
+              ),
+              0
+            )
+        `;
+      }
 
       const profileRows = await sql`
         select username, display_name, avatar_hue from gh_profiles where user_id = ${userId}

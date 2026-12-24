@@ -16,12 +16,13 @@ export function jsonResponse<T>(data: T, status = 200): NextResponse {
 export function gzipJsonResponse<T>(
   req: Request,
   data: T,
-  options?: { status?: number; cacheControl?: string }
+  options?: { status?: number; cacheControl?: string; etag?: string }
 ): NextResponse {
   const status = options?.status ?? 200;
   const cacheControl = options?.cacheControl ?? "no-store";
   const json = JSON.stringify(data);
   const acceptEncoding = req.headers.get("accept-encoding") || "";
+  const extraHeaders: Record<string, string> = options?.etag ? { etag: options.etag } : {};
 
   if (acceptEncoding.includes("gzip") && Buffer.byteLength(json, "utf8") > 512) {
     const compressed = gzipSync(Buffer.from(json, "utf8"));
@@ -32,6 +33,7 @@ export function gzipJsonResponse<T>(
         "content-encoding": "gzip",
         "cache-control": cacheControl,
         vary: "Accept-Encoding",
+        ...extraHeaders,
       },
     });
   }
@@ -42,6 +44,7 @@ export function gzipJsonResponse<T>(
       "content-type": "application/json; charset=utf-8",
       "cache-control": cacheControl,
       vary: "Accept-Encoding",
+      ...extraHeaders,
     },
   });
 }

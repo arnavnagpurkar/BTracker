@@ -1,4 +1,5 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { ensureSchema } from "@/lib/gh/schema";
@@ -24,6 +25,35 @@ const verifiedClerkUsers = new Map<string, number>();
 type BaseRow = Omit<LeaderboardRow, "isMe"> & { userId: string };
 const LEADERBOARD_TTL_MS = 30_000; // 30s shared cache across all 500 users
 const LEADERBOARD_CACHE_CONTROL = "private, max-age=15, stale-while-revalidate=30";
+
+function buildLeaderboardResponse(
+  req: NextRequest,
+  rows: LeaderboardRow[],
+  prevChampUserId: string | null
+): NextResponse {
+  const payload = { rows, prevChampUserId };
+  const hash = createHash("sha1")
+    .update(JSON.stringify(payload))
+    .digest("base64url")
+    .slice(0, 16);
+  const etag = `W/"${hash}"`;
+
+  if (req.headers.get("if-none-match") === etag) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: {
+        etag,
+        "cache-control": LEADERBOARD_CACHE_CONTROL,
+        vary: "Accept-Encoding",
+      },
+    });
+  }
+
+  return gzipJsonResponse(req, payload, {
+    cacheControl: LEADERBOARD_CACHE_CONTROL,
+    etag,
+  });
+}
 
 function getPreviousPeriodRange(period: "d" | "w" | "m"): { start: string; end: string } {
   if (period === "d") {
@@ -66,17 +96,7 @@ export async function GET(req: NextRequest) {
       ...row,
       isMe: row.userId === currentUserId,
     }));
-    return gzipJsonResponse(
-      req,
-      {
-        rows,
-        prevChampUserId: cached.prevChampUserId,
-        start: cached.start,
-        end: cached.end,
-        serverNow: cached.serverNow,
-      },
-      { cacheControl: LEADERBOARD_CACHE_CONTROL }
-    );
+    return buildLeaderboardResponse(req, rows, cached.prevChampUserId);
   }
 
   const range = getPeriodRange(period);
@@ -241,17 +261,7 @@ export async function GET(req: NextRequest) {
         isMe: row.userId === currentUserId,
       }));
 
-      return gzipJsonResponse(
-        req,
-        {
-          rows,
-          prevChampUserId,
-          start: range.start,
-          end: range.end,
-          serverNow,
-        },
-        { cacheControl: LEADERBOARD_CACHE_CONTROL }
-      );
+      return buildLeaderboardResponse(req, rows, prevChampUserId);
     }
   } catch (err) {
     console.warn("[api/gh/leaderboard] Error:", (err as Error).message);
@@ -336,15 +346,5 @@ export async function GET(req: NextRequest) {
     ...r,
   }));
 
-  return gzipJsonResponse(
-    req,
-    {
-      rows,
-      prevChampUserId,
-      start: range.start,
-      end: range.end,
-      serverNow,
-    },
-    { cacheControl: LEADERBOARD_CACHE_CONTROL }
-  );
+  return buildLeaderboardResponse(req, rows, prevChampUserId);
 }

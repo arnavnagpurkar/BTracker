@@ -162,16 +162,21 @@ export default function GrindhouseShell({ children }: ShellProps) {
   };
 
   useEffect(() => {
+    lastMsgIdRef.current = null;
+    setMessages([]);
+  }, [group?.id]);
+
+  useEffect(() => {
     fetchGroupData(chatOpen);
   }, [chatOpen]);
 
   useEffect(() => {
     if (chatOpen && !isStudying) {
       fetchChatMessages();
-      const interval = setInterval(fetchChatMessages, 6000);
+      const interval = setInterval(fetchChatMessages, 12000);
       return () => clearInterval(interval);
     }
-  }, [chatOpen, isStudying]);
+  }, [chatOpen, isStudying, group?.id]);
 
   const handleDismissNotice = async (id: string | number) => {
     try {
@@ -585,6 +590,22 @@ export default function GrindhouseShell({ children }: ShellProps) {
 
             {/* Chat messages */}
             <div className="chat-messages">
+              {messages.length > 0 && (
+                <div
+                  className="sub"
+                  style={{
+                    alignSelf: "center",
+                    fontSize: 11,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "var(--hi)",
+                    border: "1px solid var(--edge)",
+                    marginBottom: 4,
+                  }}
+                >
+                  No older messages — showing latest messages
+                </div>
+              )}
               {messages.length === 0 ? (
                 <div className="sub" style={{ textAlign: "center", marginTop: 40 }}>
                   No messages yet. Say hello to your squad!
