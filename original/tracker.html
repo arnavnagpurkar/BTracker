@@ -944,6 +944,15 @@ body.zen-on{overflow:hidden} body.zen-on .toast{z-index:9600}
   .zen-bar{bottom:20px;gap:6px;width:calc(100vw - 24px);justify-content:center;flex-wrap:wrap} .zen-btn{padding:10px 13px;font-size:13px} .zen-sep{display:none}
   .zen-acts{bottom:122px} .zen-panel{bottom:126px} .zen-center{top:40%}
 }
+.rt-in{width:100%;min-height:120px;font-family:var(--mono);font-size:12px;white-space:pre;resize:vertical;margin:6px 0 12px}
+.rt-wrap{overflow-x:auto}
+.rt-prev{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rt-prev th,.rt-prev td{padding:6px 8px;border-bottom:1px solid var(--rule-soft);text-align:right;white-space:nowrap}
+.rt-prev th:first-child{text-align:left}
+.rt-prev thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);font-weight:500}
+.rt-prev td.ok{color:var(--ok)}.rt-prev td.no{color:var(--no)}
+.rt-prev td small{display:block;font-size:10.5px;color:var(--text-3)}
+.rt-prev tr.tot th,.rt-prev tr.tot td{border-bottom:0;font-weight:600}
 .an-qline{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--rule-soft);font-size:12px;color:var(--text-3)}
 .an-qline b{color:var(--text);font-family:var(--mono)}
 .rk-sub{display:grid;grid-template-columns:1fr 110px 110px;gap:8px 10px;align-items:center;margin-top:6px}
@@ -10901,6 +10910,7 @@ function viewAnTest(f, t){
   const tot = anTotal(t), sc = anScored(t);
   app.innerHTML = recBanner() + `<div class="pagehead"><div class="eyebrow">${esc(f.name)}</div>
       <h1>${esc(t.name)}${penBtn2("t:"+f.id+":"+t.id, t.name)}</h1>
+      <div class="hwrow" style="margin:6px 0 2px"><button class="btn" id="anPaste" title="Copy the result table from your test portal and paste it here">📋 Paste results table</button></div>
       <div class="stats"><span><span class="k">scored</span> <b>${sc}</b>/${tot}</span>
         <span><span class="k">percent</span> <b>${tot?Math.round(sc/tot*1000)/10:0}%</b></span>
         ${anPN(t) ? (()=>{ const P = AN_SUBS.reduce((a,s)=>a+(+t.subs[s].pos||0),0), N = AN_SUBS.reduce((a,s)=>a+(+t.subs[s].neg||0),0),
@@ -10923,7 +10933,7 @@ function viewAnTest(f, t){
         return `<div class="kpi"><div class="v">${Math.round(sc/a*100)/100}</div><div class="l">Average · ${sc} ÷ ${a}</div></div>`;
       })()}
     </div>
-    <div class="hwrow" style="margin-bottom:8px"><button class="tbtn" id="anRanks">Edit ranks and aggregate</button></div>
+    <div class="hwrow" style="margin-bottom:8px"><button class="tbtn" id="anRanks">Edit ranks and aggregate</button><button class="tbtn" id="anPaste2">📋 Paste results table</button></div>
 
     <h3 class="sec">Questions worth going back to</h3>
     <div class="tblwrap"><table class="mk">
@@ -10952,6 +10962,8 @@ function viewAnTest(f, t){
 
   app.querySelectorAll("[data-anedit]").forEach(b=>b.onclick = ()=>editSubMark(f, t, b.dataset.anedit));
   document.getElementById("anRanks").onclick = ()=>editRanks(f, t);
+  document.getElementById("anPaste").onclick = ()=>openResultPaste(f, t);
+  document.getElementById("anPaste2").onclick = ()=>openResultPaste(f, t);
   document.getElementById("anAddWrong").onclick = ()=>editAnQ(f, t, null, "wrong");
   document.getElementById("anAddBetter").onclick = ()=>editAnQ(f, t, null, "better");
   app.querySelectorAll("[data-anq]").forEach(tr=>tr.onclick = e=>{
@@ -10997,6 +11009,136 @@ function editSubMark(f, t, s){
     pushToMarks(f, t);
     markDirty(); closeModal(); viewAnTest(f,t); toastUndo("Marks saved");
   };
+}
+/* ---------- reading a pasted result table ----------
+   Works with what a browser copies from a results page (tab-separated), a PDF
+   (spaces) or one cell per line. Columns are found from the header row by name,
+   so their order doesn't matter; rows are found by subject name. */
+const RT_COLS = [
+  ["navg",  /marks\s*\/\s*avg|marks\s*per\s*avg|percentile|avg\s*ratio/i],
+  ["avgneg",/avg\.?\s*[-−–]\s*ve(\s*marks)?|average\s*[-−–]\s*ve/i],
+  ["pos",   /\+\s*ve(\s*marks)?|positive(\s*marks)?/i],
+  ["neg",   /[-−–]\s*ve(\s*marks)?|negative(\s*marks)?/i],
+  ["qs",    /total\s*q(uestion)?s?|no\.?\s*of\s*q(uestion)?s?/i],
+  ["att",   /attempt(ed|s)?/i],
+  ["part",  /partial(ly)?\s*correct|partial/i],
+  ["cor",   /correct/i],
+  ["brank", /batch\s*rank|rank\s*in\s*batch/i],
+  ["rank",  /\brank\b|\bair\b/i],
+  ["marks", /\bmarks\b|\bscore\b|\bobtained\b/i],
+];
+const RT_DEFAULT = ["marks","rank","navg","pos","neg","avgneg","qs","att","cor","part"];
+const RT_ROW = /\b(physics|phy|chemistry|chem|mathematics|maths|math|total|overall|grand\s*total)\b/gi;
+function rtSubj(w){ w = w.toLowerCase(); return /^phy/.test(w) ? "P" : /^chem/.test(w) ? "C" : /^math/.test(w) ? "M" : "T"; }
+function parseResultTable(text){
+  const src = String(text||"").replace(/\r/g,"").replace(/[–—]/g,"-").replace(/−/g,"-");
+  const first = src.search(/\b(physics|phy|chemistry|chem|mathematics|maths|math)\b/i);
+  if(first < 0) return {err:"Couldn't find Physics, Chemistry or Maths in what you pasted."};
+  /* header: which columns, in which order */
+  let head = src.slice(0, first), cols = [];
+  const taken = [];
+  RT_COLS.forEach(([id, re])=>{
+    const g = new RegExp(re.source, "gi"); let m;
+    while((m = g.exec(head))){ const a = m.index, z = a + m[0].length;
+      if(taken.some(([x,y])=>a < y && z > x)) continue;
+      taken.push([a,z]); cols.push({id, at:a}); break; }
+  });
+  cols.sort((x,y)=>x.at-y.at); cols = cols.map(c=>c.id);
+  const guessed = cols.length < 3;
+  if(guessed) cols = RT_DEFAULT.slice();
+  /* rows: everything from one subject name to the next */
+  const body = src.slice(first), hits = [];
+  let m; const g = new RegExp(RT_ROW.source, "gi");
+  while((m = g.exec(body))) hits.push({k:rtSubj(m[1]), a:m.index, z:m.index + m[0].length});
+  const rows = {};
+  hits.forEach((h,i)=>{
+    if(rows[h.k]) return;
+    const seg = body.slice(h.z, i+1 < hits.length ? hits[i+1].a : body.length);
+    const toks = []; let t; const tr = /(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)|(-?\d+(?:\.\d+)?)|(?:^|[\t ]|\n)(-|NA|N\/A)(?=$|[\t ]|\n)/gi;
+    while((t = tr.exec(seg))){ if(t[1]!=null) toks.push({v:+t[1], of:+t[2]}); else if(t[3]!=null) toks.push({v:+t[3]}); else toks.push({v:null}); }
+    if(!toks.length) return;
+    const row = {}; cols.forEach((c,j)=>{ if(j < toks.length) row[c] = toks[j]; });
+    row._n = toks.length; rows[h.k] = row;
+  });
+  if(!rows.P && !rows.C && !rows.M) return {err:"Found the subject names but no numbers next to them."};
+  return {cols, rows, guessed};
+}
+/* what the table means for this test, plus anything that doesn't add up */
+function resultFromTable(p){
+  const out = {subs:{}, all:{}, warn:[]}, num = x => x && x.v!=null && isFinite(x.v) ? x.v : null;
+  const ratioToAgg = (marks, r) => marks!=null && r ? Math.round(marks / r * 100) / 100 : null;
+  AN_SUBS.forEach(s=>{
+    const r = p.rows[s]; if(!r) return;
+    const o = {}, mk = r.marks;
+    if(mk){ o.sc = num(mk); if(mk.of!=null) o.tot = mk.of; }
+    if(num(r.pos)!=null) o.pos = Math.abs(num(r.pos));
+    if(num(r.neg)!=null) o.neg = Math.abs(num(r.neg));
+    ["att","cor","part"].forEach(k=>{ if(num(r[k])!=null) o[k] = num(r[k]); });
+    if(num(r.qs)!=null) o.qs = num(r.qs);
+    if(num(r.rank)!=null) o.rank = num(r.rank);
+    if(num(r.navg)!=null){ o.navg = num(r.navg); o.agg = ratioToAgg(o.sc!=null ? o.sc : (o.pos||0)-(o.neg||0), o.navg); }
+    if(o.sc==null && o.pos!=null) o.sc = o.pos - (o.neg||0);
+    if(o.pos!=null && o.sc!=null && Math.abs(o.pos - (o.neg||0) - o.sc) > 0.01)
+      out.warn.push(`${subjOf(s)?subjOf(s).name:s}: +ve ${o.pos} − ${o.neg||0} isn't ${o.sc} — the marks column wins.`);
+    if(o.att!=null && (o.cor||0) + (o.part||0) > o.att) out.warn.push(`${subjOf(s)?subjOf(s).name:s}: more correct than attempted.`);
+    out.subs[s] = o;
+  });
+  const T = p.rows.T;
+  if(T){ if(num(T.rank)!=null) out.all.rank = num(T.rank);
+    if(num(T.navg)!=null){ const sc = T.marks ? num(T.marks) : AN_SUBS.reduce((a,s)=>a+((out.subs[s]||{}).sc||0),0); out.all.navg = num(T.navg); out.all.agg = ratioToAgg(sc, out.all.navg); }
+    if(T.marks && num(T.marks)!=null){ const sum = AN_SUBS.reduce((a,s)=>a+((out.subs[s]||{}).sc||0),0);
+      if(Math.abs(sum - num(T.marks)) > 0.01) out.warn.push(`The subjects add up to ${sum}, but the Total row says ${num(T.marks)}.`); } }
+  return out;
+}
+function openResultPaste(f, t){
+  let text = "", parsed = null, res = null;
+  onEsc = ()=>viewAnTest(f,t);
+  const cell = v => v==null || v==="" ? `<span class="hint" style="margin:0">—</span>` : esc(String(v));
+  const preview = ()=>{
+    if(!text.trim()) return `<div class="hint">Copy the whole table on your test's result page — header row included — and paste it above. Rows are matched by subject name, columns by their headings, so the order doesn't matter.</div>`;
+    if(parsed.err) return `<div class="msg bad">${esc(parsed.err)}</div>`;
+    const rows = AN_SUBS.filter(s=>res.subs[s]).map(s=>{ const o = res.subs[s];
+      return `<tr><th>${esc(subjOf(s)?subjOf(s).name:s)}</th><td>${cell(o.sc)}${o.tot!=null?` / ${o.tot}`:""}</td><td class="ok">${cell(o.pos)}</td><td class="no">${o.neg!=null?"−"+o.neg:cell(null)}</td>
+        <td>${cell(o.att)}</td><td>${cell(o.cor)}</td><td>${cell(o.part)}</td><td>${cell(o.rank)}</td><td>${cell(o.agg)}${o.navg!=null?`<small>average ${o.navg}</small>`:""}</td></tr>`; }).join("");
+    return `<div class="rt-wrap"><table class="rt-prev"><thead><tr><th></th><th>Marks</th><th>+ve</th><th>−ve</th><th>Attempted</th><th>Correct</th><th>Partly</th><th>Rank</th><th>Aggregate</th></tr></thead>
+      <tbody>${rows}<tr class="tot"><th>Overall</th><td colspan="6"></td><td>${cell(res.all.rank)}</td><td>${cell(res.all.agg)}${res.all.navg!=null?`<small>average ${res.all.navg}</small>`:""}</td></tr></tbody></table></div>
+      ${parsed.guessed?`<div class="hint">Couldn't read the column headings, so the usual order was assumed — check the preview.</div>`:""}
+      ${res.warn.map(w=>`<div class="hint" style="color:var(--flag)">⚠ ${esc(w)}</div>`).join("")}
+      <div class="hint">Aggregate is worked out from the table's Marks/Avg, so this test's "Average" shows the same number. Batch rank isn't touched.${AN_SUBS.some(s=>res.subs[s]&&res.subs[s].qs!=null)?" Total questions isn't stored per test — it's set for the whole folder.":""}</div>`;
+  };
+  const draw = ()=>{
+    paintModal("rtpaste", `<h3>Paste the result table — ${esc(t.name)}</h3>
+      <textarea class="tin rt-in" id="rtIn" placeholder="Subject	Marks	Rank	Marks/ Avg	+ve Marks	-ve Marks	…&#10;Physics	71 / 100	67	3.71	76	-5	…">${esc(text)}</textarea>
+      <div id="rtPrev">${preview()}</div>
+      <div class="acts"><button class="btn" id="rtNo">Cancel</button><button class="btn primary" id="rtYes" ${res && !parsed.err ? "" : "disabled"}>Fill in this test</button></div>`);
+    modal.classList.add("wide");
+    const ta = modal.querySelector("#rtIn");
+    ta.oninput = ()=>{ text = ta.value; parsed = parseResultTable(text); res = parsed.err ? null : resultFromTable(parsed);
+      modal.querySelector("#rtPrev").innerHTML = preview(); modal.querySelector("#rtYes").disabled = !(res && !parsed.err); };
+    modal.querySelector("#rtNo").onclick = ()=>{ closeModal(); viewAnTest(f,t); };
+    modal.querySelector("#rtYes").onclick = ()=>{
+      if(!res) return;
+      snapshot("paste a result table");
+      t.v = 2;                                   /* the table has +ve and −ve marks */
+      t.sranks = t.sranks || {};
+      AN_SUBS.forEach(s=>{ const o = res.subs[s]; if(!o) return; const m = t.subs[s];
+        if(o.tot!=null) m.tot = o.tot;
+        if(o.pos!=null) m.pos = o.pos;
+        if(o.neg!=null) m.neg = o.neg;
+        if(o.sc!=null) m.sc = o.sc; else m.sc = (+m.pos||0) - (+m.neg||0);
+        if(o.pos==null && o.sc!=null){ m.pos = o.sc + (+m.neg||0); }
+        m.wr = +m.neg||0;
+        ["att","cor","part"].forEach(k=>{ if(o[k]!=null) m[k] = o[k]; });
+        if(o.rank!=null) t.ranks[s] = String(o.rank);
+        if(o.agg!=null){ const sr = t.sranks[s] = t.sranks[s] || {rb:"", agg:""}; sr.agg = String(o.agg); } });
+      if(res.all.rank!=null) t.ranks.all = String(res.all.rank);
+      if(res.all.agg!=null) t.agg = String(res.all.agg);
+      pushToMarks(f, t);
+      markDirty(); closeModal(); viewAnTest(f,t); toastUndo("Filled in from the table");
+    };
+    setTimeout(()=>ta.focus(), 30);
+  };
+  draw();
 }
 function editSubMarkPN(f, t, s){
   const m = t.subs[s], qs = +folderCfg(f).qs[s]||0;
