@@ -12,7 +12,7 @@ import {
   CAP_NOTICE_BODY,
   toDateKey,
 } from "@/lib/gh/rules";
-import { getDevStore, isDbConfigured, ensureDevProfile } from "@/lib/gh/devStore";
+import { getDevStore, isDbConfigured, ensureDevProfile, getDevGroupForUser } from "@/lib/gh/devStore";
 import { invalidateAllUserCaches } from "@/lib/gh/syncCache";
 
 export const dynamic = "force-dynamic";
@@ -119,12 +119,21 @@ export async function GET() {
         createdAt: new Date(n.created_at).toISOString(),
       }));
 
+      const latestMsgRows = await sql`
+        select coalesce(max(m.id), 0) as latest_id
+        from gh_messages m
+        join gh_group_members gm on gm.group_id = m.group_id
+        where gm.user_id = ${userId}
+      `;
+      const latestChatMsgId = Number(latestMsgRows[0]?.latest_id || 0) || null;
+
       return jsonResponse({
         running,
         todaySeconds,
         notices,
         serverNow,
         weekDays: buildWeekDays(daySecondsMap, currentDay, todaySeconds),
+        latestChatMsgId,
       });
     } catch (err) {
       console.warn("[api/gh/timer] GET DB fallback:", (err as Error).message);
@@ -158,12 +167,23 @@ export async function GET() {
   }
   todaySeconds = daySecondsMap.get(currentDay) || 0;
 
+  const devGrp = getDevGroupForUser(userId);
+  let latestChatMsgId: number | null = null;
+  if (devGrp) {
+    for (const m of store.messages) {
+      if (m.groupId === devGrp.id && (latestChatMsgId === null || m.id > latestChatMsgId)) {
+        latestChatMsgId = m.id;
+      }
+    }
+  }
+
   return jsonResponse({
     running,
     todaySeconds,
     notices,
     serverNow,
     weekDays: buildWeekDays(daySecondsMap, currentDay, todaySeconds),
+    latestChatMsgId,
   });
 }
 

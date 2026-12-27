@@ -47,6 +47,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
 
   // Goals & target form
   const [examKey, setExamKey] = useState("jee-main-2027-jan");
+  const [customExamName, setCustomExamName] = useState("");
   const [examDate, setExamDate] = useState("2027-01-21");
   const [dailyGoalH, setDailyGoalH] = useState(8);
   const [qTarget, setQTarget] = useState(50);
@@ -55,6 +56,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
   const {
     profile,
     setProfile,
+    timerData,
     notices,
     dismissNotice,
     groupData: group,
@@ -105,9 +107,11 @@ export default function GrindhouseShell({ children }: ShellProps) {
   // Sync goal form fields whenever context profile updates
   useEffect(() => {
     if (profile) {
-      const selectedExamKey = profile.examKey || EXAM_OPTIONS[0].key;
-      setExamKey(selectedExamKey);
-      const selectedExam = EXAM_OPTIONS.find((exam) => exam.key === selectedExamKey);
+      const rawExamKey = profile.examKey || EXAM_OPTIONS[0].key;
+      const normalizedKey = rawExamKey.startsWith("custom:") ? "custom" : rawExamKey;
+      setExamKey(normalizedKey);
+      setCustomExamName(rawExamKey.startsWith("custom:") ? rawExamKey.slice("custom:".length) : "");
+      const selectedExam = EXAM_OPTIONS.find((exam) => exam.key === normalizedKey);
       setExamDate(profile.examDate || selectedExam?.date || "");
       setDailyGoalH(profile.dailyGoalH || 8);
       setQTarget(profile.qTarget || 50);
@@ -122,6 +126,38 @@ export default function GrindhouseShell({ children }: ShellProps) {
   }, [isStudying, chatOpen]);
 
   const lastMsgIdRef = useRef<number | null>(null);
+  const chatMessagesRef = useRef<HTMLDivElement | null>(null);
+  const [lastReadMsgId, setLastReadMsgId] = useState<number>(0);
+
+  const markChatRead = (id: number) => {
+    if (!id || id <= 0) return;
+    setLastReadMsgId((prev) => {
+      const next = Math.max(prev, id);
+      if (typeof window !== "undefined" && group?.id) {
+        try {
+          window.localStorage.setItem(`gh_chat_last_read_${group.id}`, String(next));
+        } catch {}
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !group?.id) {
+      setLastReadMsgId(0);
+      return;
+    }
+    try {
+      const saved = Number(window.localStorage.getItem(`gh_chat_last_read_${group.id}`) || "0");
+      setLastReadMsgId(Number.isFinite(saved) && saved > 0 ? saved : 0);
+    } catch {
+      setLastReadMsgId(0);
+    }
+  }, [group?.id]);
+
+  const hasUnreadChat =
+    !chatOpen &&
+    Boolean(timerData?.latestChatMsgId && timerData.latestChatMsgId > lastReadMsgId);
 
   // Fetch group & chat messages
   const fetchGroupData = async (force = false) => {
@@ -146,7 +182,9 @@ export default function GrindhouseShell({ children }: ShellProps) {
         const cData = await cRes.json();
         const incoming: any[] = cData.messages || [];
         if (incoming.length > 0) {
-          lastMsgIdRef.current = incoming[incoming.length - 1].id;
+          const newestId = incoming[incoming.length - 1].id;
+          lastMsgIdRef.current = newestId;
+          markChatRead(newestId);
           if (after) {
             setMessages((prev) => {
               const seen = new Set(prev.map((m) => m.id));
@@ -178,6 +216,22 @@ export default function GrindhouseShell({ children }: ShellProps) {
     }
   }, [chatOpen, isStudying, group?.id]);
 
+  // Auto-scroll chat to latest message & mark read when opened or new messages arrive
+  useEffect(() => {
+    if (!chatOpen) return;
+    const newestId = Math.max(
+      timerData?.latestChatMsgId || 0,
+      messages.length > 0 ? messages[messages.length - 1]?.id || 0 : 0
+    );
+    if (newestId > 0) markChatRead(newestId);
+    const el = chatMessagesRef.current;
+    if (el) {
+      requestAnimationFrame(() => {
+        el.scrollTop = el.scrollHeight;
+      });
+    }
+  }, [chatOpen, messages, timerData?.latestChatMsgId]);
+
   const handleDismissNotice = async (id: string | number) => {
     try {
       await fetch("/api/gh/notices", {
@@ -191,11 +245,15 @@ export default function GrindhouseShell({ children }: ShellProps) {
 
   const handleSaveTarget = async () => {
     try {
+      const persistedExamKey =
+        examKey === "custom" && customExamName.trim()
+          ? `custom:${customExamName.trim().slice(0, 40)}`
+          : examKey;
       const res = await fetch("/api/gh/me", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          examKey,
+          examKey: persistedExamKey,
           examDate: examDate || null,
           dailyGoalH,
           qTarget,
@@ -228,7 +286,10 @@ export default function GrindhouseShell({ children }: ShellProps) {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.message?.id) lastMsgIdRef.current = data.message.id;
+        if (data.message?.id) {
+          lastMsgIdRef.current = data.message.id;
+          markChatRead(data.message.id);
+        }
         setMessages((prev) => {
           if (prev.some((m) => m.id === data.message?.id)) return prev;
           return [...prev, data.message].slice(-100);
@@ -439,9 +500,26 @@ export default function GrindhouseShell({ children }: ShellProps) {
           onClick={handleOpenChat}
           aria-label="Group chat"
         >
-          <svg viewBox="0 0 24 24">
-            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-          </svg>
+          <span style={{ position: "relative", display: "inline-flex" }}>
+            <svg viewBox="0 0 24 24">
+              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+            </svg>
+            {hasUnreadChat && (
+              <span
+                aria-label="Unread messages"
+                style={{
+                  position: "absolute",
+                  top: -2,
+                  right: -2,
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: "#ef4444",
+                  boxShadow: "0 0 0 2px var(--bg)",
+                }}
+              />
+            )}
+          </span>
           <span>Chat</span>
         </button>
 
@@ -589,7 +667,7 @@ export default function GrindhouseShell({ children }: ShellProps) {
             </div>
 
             {/* Chat messages */}
-            <div className="chat-messages">
+            <div className="chat-messages" ref={chatMessagesRef}>
               {messages.length > 0 && (
                 <div
                   className="sub"
@@ -733,7 +811,9 @@ export default function GrindhouseShell({ children }: ShellProps) {
               {daysToExam === null ? "Set date" : `${daysToExam} days`}
             </b>
             <span>
-              {EXAM_OPTIONS.find((e) => e.key === examKey)?.label || "Target Exam"}
+              {examKey === "custom"
+                ? customExamName.trim() || "Custom date"
+                : EXAM_OPTIONS.find((e) => e.key === examKey)?.label || "Target Exam"}
             </span>
           </button>
         </div>
@@ -778,6 +858,19 @@ export default function GrindhouseShell({ children }: ShellProps) {
             ))}
           </select>
         </label>
+
+        {examKey === "custom" && (
+          <label style={{ marginTop: 10 }}>
+            Custom exam / goal name
+            <input
+              type="text"
+              maxLength={40}
+              placeholder="e.g. BITSAT 2027, Board Exams"
+              value={customExamName}
+              onChange={(e) => setCustomExamName(e.target.value)}
+            />
+          </label>
+        )}
 
         <label style={{ marginTop: 10 }}>
           Exam date

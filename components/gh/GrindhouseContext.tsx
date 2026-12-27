@@ -16,6 +16,7 @@ interface TimerData {
   todaySeconds: number;
   serverNow: string;
   weekDays?: Array<{ day: string; date: string; hours: number }>;
+  latestChatMsgId?: number | null;
 }
 
 interface GrindhouseState {
