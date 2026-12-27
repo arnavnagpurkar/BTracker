@@ -500,12 +500,12 @@ export default function GrindhouseShell({ children }: ShellProps) {
           onClick={handleOpenChat}
           aria-label="Group chat"
         >
-          <span style={{ position: "relative", display: "inline-flex" }}>
+          <span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
             <svg viewBox="0 0 24 24">
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
             </svg>
             {hasUnreadChat && (
-              <span
+              <i
                 aria-label="Unread messages"
                 style={{
                   position: "absolute",
@@ -516,6 +516,8 @@ export default function GrindhouseShell({ children }: ShellProps) {
                   borderRadius: "50%",
                   background: "#ef4444",
                   boxShadow: "0 0 0 2px var(--bg)",
+                  display: "block",
+                  pointerEvents: "none",
                 }}
               />
             )}
