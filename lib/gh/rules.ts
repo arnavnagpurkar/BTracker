@@ -216,7 +216,7 @@ export function getStudyDay(dateInput?: Date | string | number): string {
       ? new Date(dateInput).getTime()
       : dateInput.getTime();
 
-  const shiftedMs = time + 2.0 * 3600 * 1000; // +2 hours 00 mins (03:30 IST reset)
+  const shiftedMs = time + 2.5 * 3600 * 1000; // +2 hours 30 mins (03:00 AM IST reset)
   const d = new Date(shiftedMs);
   const year = d.getUTCFullYear();
   const month = String(d.getUTCMonth() + 1).padStart(2, "0");
